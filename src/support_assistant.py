@@ -103,7 +103,7 @@ class BM25:
 
 
 class PolicyRetrievers:
-    """Normalized local TF-IDF dense model plus custom BM25/RRF/overlap fallback."""
+    """Local TF-IDF, BM25, RRF, and the permitted no-cross-encoder fallback."""
 
     def __init__(self, policies: list[dict[str, str]]) -> None:
         self.policies = policies
@@ -165,16 +165,8 @@ class PolicyRetrievers:
     def reranked_hybrid(
         self, query: str, top_k: int = 10
     ) -> list[tuple[str, float, int]]:
-        """Documented permitted fallback: rerank RRF candidates by token overlap."""
-        candidates = self.hybrid(query, top_k=10)
-        query_terms = set(regex_tokens(query))
-        reranked = []
-        for doc_id, rrf_score, index in candidates:
-            document_terms = set(regex_tokens(self.indexed[index]))
-            overlap = len(query_terms.intersection(document_terms))
-            reranked.append((doc_id, float(rrf_score + overlap), index))
-        reranked.sort(key=lambda item: (-item[1], item[0]))
-        return reranked[:top_k]
+        """Return the hybrid ranking unchanged when no cross-encoder is available."""
+        return self.hybrid(query, top_k=top_k)
 
     def top_rank(
         self, retriever: str, query: str

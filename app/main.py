@@ -10,8 +10,9 @@ from typing import Literal
 
 import joblib
 import pandas as pd
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
 from pydantic import BaseModel, Field
+from starlette.middleware.base import RequestResponseEndpoint
 
 from app.support_assistant import support_answer
 from guardrails.input_guard import combined_check
@@ -64,7 +65,10 @@ async def lifespan(app: FastAPI):
         (ROOT / "models" / "cancel_threshold.json").read_text(encoding="utf-8")
     )
     state["cancel_threshold"] = float(threshold["threshold"])
-    state["monitor"] = PredictionMonitor(ROOT / "logs" / "predictions.jsonl")
+    state["monitor"] = PredictionMonitor(
+        ROOT / "logs" / "predictions.jsonl",
+        cancel_threshold=float(state["cancel_threshold"]),
+    )
     try:
         state["retrievers"] = PolicyRetrievers(load_policies())
     except Exception:
@@ -73,6 +77,25 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Zomato Order Intelligence", lifespan=lifespan)
+
+
+@app.middleware("http")
+async def count_request_errors(
+    request: Request,
+    call_next: RequestResponseEndpoint,
+) -> Response:
+    try:
+        response = await call_next(request)
+    except Exception:
+        monitor = state.get("monitor")
+        if isinstance(monitor, PredictionMonitor):
+            monitor.record_error()
+        raise
+    if response.status_code >= 400:
+        monitor = state.get("monitor")
+        if isinstance(monitor, PredictionMonitor):
+            monitor.record_error()
+    return response
 
 
 def _request_frame(payload: EtaRequest | CancelRequest) -> pd.DataFrame:

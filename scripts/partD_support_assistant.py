@@ -555,9 +555,9 @@ $env:PYTHONPATH='.'
 
 ## Retrieval measurement
 
-| Rank table columns | Dense | BM25 | Hybrid RRF k=60 | Hybrid cross-encoder fallback |
+| Rank table columns | Dense | BM25 | Hybrid RRF k=60 | Hybrid fallback |
 |---|---|---|---|---|
-| Method | Cosine | Regex BM25 | RRF top 10 | Permitted overlap reranker fallback |
+| Method | Cosine | Regex BM25 | RRF top 10 | Identical to hybrid; no cross-encoder available |
 
 {markdown_table(rank_table_display)}
 

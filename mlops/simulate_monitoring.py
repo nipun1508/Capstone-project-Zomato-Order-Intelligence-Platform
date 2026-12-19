@@ -5,10 +5,12 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 from fastapi.testclient import TestClient
 
-from app.main import app
+from app.main import app, state
+from mlops.monitoring import PredictionMonitor
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -39,19 +41,34 @@ def main() -> None:
             response = client.post("/predict/cancel-risk", json=payload)
             if response.status_code != 200:
                 raise AssertionError(f"Status {response.status_code}: {response.text}")
-        monitor = client.app_state if hasattr(client, "app_state") else None
+    monitor = state["monitor"]
+    if not isinstance(monitor, PredictionMonitor):
+        raise TypeError("API lifespan did not initialize the prediction monitor.")
     log_path = ROOT / "logs" / "predictions.jsonl"
     lines = log_path.read_text(encoding="utf-8").splitlines()
     recent = [json.loads(line) for line in lines[-200:]]
-    latencies = [line["latency_ms"] for line in recent]
-    import numpy as np
-
+    if len(recent) != 200 or monitor.total_predictions != 200:
+        raise AssertionError(
+            f"Expected 200 simulation records; got {len(recent)} log rows and "
+            f"{monitor.total_predictions} monitor predictions."
+        )
+    latencies = np.asarray([line["latency_ms"] for line in recent], dtype=float)
+    if not np.isfinite(latencies).all() or np.any(latencies < 0):
+        raise ValueError("Prediction latency records must be finite and non-negative.")
     percentiles = {
         "P50": float(np.percentile(latencies, 50)),
         "P95": float(np.percentile(latencies, 95)),
         "P99": float(np.percentile(latencies, 99)),
     }
-    print(json.dumps({"requests": len(recent), "percentiles_ms": percentiles, "sample_lines": recent[:20]}, indent=2))
+    summary = {
+        "requests": len(recent),
+        "percentiles_ms": percentiles,
+        "monitor": monitor.snapshot(),
+        "sample_lines": recent[:20],
+    }
+    summary_path = ROOT / "logs" / "monitoring_snapshot.json"
+    summary_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(summary, indent=2))
 
 
 if __name__ == "__main__":

@@ -1,8 +1,9 @@
 # Implementation checklist
 
-Requirements were extracted from the supplied assessment brief and project
-instructions. A checkbox is marked complete only after the corresponding
-implementation has been run and its acceptance evidence recorded.
+Requirements were extracted from the recovered official
+`docs/assessment_brief.md` (451 lines) and project instructions. A checkbox is
+marked complete only after the corresponding implementation has been run and
+its acceptance evidence recorded.
 
 ## Part A — Data foundation and statistical audit (10 marks)
 
@@ -161,26 +162,28 @@ implementation has been run and its acceptance evidence recorded.
 
 ## Part C — Customer intelligence (12 marks)
 
-- [ ] Standardise four behavioural customer columns; run 10-init K-Means,
+- [x] Standardise four behavioural customer columns; run 10-init K-Means,
   seed 42, K=2..7; report WCSS and definition-based Dunn index.
-- [ ] Select K using both metrics; report original-scale segment means/sizes,
+- [x] Select K using both metrics; report original-scale segment means/sizes,
   business names, and a concrete action per segment.
-- [ ] Fit PCA on standardised features; report all variance ratios, components
+- [x] Fit PCA on standardised features; report all variance ratios, components
   needed for 95%, centroid 2-D coordinates, and two-sentence limitation.
-- [ ] On cleaned orders with numeric median imputation, compare z-score
+- [x] On cleaned orders with numeric median imputation, compare z-score
   (|z|>3), IQR, and isolation forest (0.01, seed 42) against anomaly truth;
   report flagged count, TP, precision, recall, and F1.
-- [ ] Sweep isolation-forest contamination 0.005, 0.01, 0.02 and report same
+- [x] Sweep isolation-forest contamination 0.005, 0.01, 0.02 and report same
   metrics; justify deployment in <=120 words, including z-score conditions.
-- [ ] Report interaction matrix sparsity; hold out 20% with seed 42 and
+- [x] Report interaction matrix sparsity; hold out 20% with seed 42 and
   mean-centre user ratings using training-only means.
-- [ ] Compute item cosine similarity with unrated entries as zero; use only
+- [x] Compute item cosine similarity with unrated entries as zero; use only
   training ratings for model/RMSE evaluation and global-mean baseline.
-- [ ] Implement the exact positive-similarity top-10 neighbor prediction rule,
+- [x] Implement the exact positive-similarity top-10 neighbor prediction rule,
   tie-breaks, user/global mean fallbacks, and report both RMSEs.
-- [ ] Refit on all ratings for top-5 recommendations to users 1, 2, 3; exclude
+- [x] Refit on all ratings for top-5 recommendations to users 1, 2, 3; exclude
   restaurants rated anywhere and apply six-decimal/tie ordering.
-- [ ] Produce `reports/partC_customer_intelligence.md`.
+- [x] Produce `scripts/partC_customer_intelligence.py`,
+  `reports/partC_customer_intelligence.md`, and focused tests covering the
+  specified Part C acceptance behaviors.
 
 ## Part D — AI support assistant (20 marks)
 
@@ -207,8 +210,9 @@ implementation has been run and its acceptance evidence recorded.
 - [x] Demonstrate metadata-filtered retrieval, collection count, and a
   rebuildable `scripts/partD_build_index.py`.
 - [x] Implement dense cosine, regex-token BM25 (positive scores only), top-10
-  RRF hybrid with k=60, and hybrid cross-encoder reranking or documented
-  permitted fallback.
+  RRF hybrid with k=60, and cross-encoder reranking; when no cross-encoder is
+  available, use the official fallback of an unchanged hybrid row (d) and
+  state that choice in the README.
 - [x] For all 16 golden questions report expected-document rank/miss for each
   retriever, Hit Rate@3, MRR, and at least two cause/fix failure analyses.
 - [x] Create `prompts/rag_answer.txt` with policy-assistant role, exact
@@ -285,12 +289,17 @@ implementation has been run and its acceptance evidence recorded.
 
 ## Final submission and reproducibility
 
-- [ ] Maintain `docs/verification_log.md` with exact commands and observed
+- [x] Preserve the complete recovered official assessment brief at
+  `docs/assessment_brief.md` and verify its 451-line length.
+- [x] Maintain `docs/verification_log.md` with exact commands and observed
   outputs; never record unrun checks as passing.
-- [ ] Complete README reproduction steps, actual outputs, model descriptions,
+- [x] Complete README reproduction steps, actual outputs, model descriptions,
   evaluation results, fallbacks, API/Docker usage, and responsible-AI notes.
-- [ ] Verify fresh-clone reproduction and acceptance checks.
-- [ ] Ensure all final deliverables are on the single `main` branch, with no
-  secrets, notebooks, plots, or other prohibited artifacts.
-- [ ] Meet the assessment's genuine commit-count/calendar-day requirements;
-  never fabricate commit history or dates.
+- [x] Verify acceptance checks from a fresh local clone of `main` with the
+  reviewed staged patch applied; a committed/remote clone remains pending.
+- [ ] After user approval, stage and commit every reviewed deliverable on the
+  single `main` branch; do not include secrets, notebooks, plots, or prohibited
+  artifacts.
+- [ ] Meet the assessment's genuine history requirement: at least 12 commits
+  across at least 8 calendar days from Dec 1–20, with every commit message at
+  least five words. Never fabricate, backdate, rewrite, or cherry-pick history.

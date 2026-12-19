@@ -12,8 +12,11 @@ import numpy as np
 
 
 class PredictionMonitor:
-    def __init__(self, log_path: Path) -> None:
+    def __init__(self, log_path: Path, cancel_threshold: float = 0.10) -> None:
+        if not 0.0 <= cancel_threshold <= 1.0:
+            raise ValueError("cancel_threshold must be between 0 and 1.")
         self.log_path = log_path
+        self.cancel_threshold = float(cancel_threshold)
         self.log_path.parent.mkdir(parents=True, exist_ok=True)
         self.total_predictions = 0
         self.total_errors = 0
@@ -32,7 +35,7 @@ class PredictionMonitor:
         if endpoint == "/predict/cancel-risk":
             threshold_flag = int(
                 isinstance(prediction, (int, float, np.floating))
-                and float(prediction) >= 0.10
+                and float(prediction) >= self.cancel_threshold
             )
             self.last_100_cancel_flags.append(threshold_flag)
         safe_line = {

@@ -25,7 +25,8 @@ def markdown_table(frame: pd.DataFrame) -> str:
         for value in row:
             if pd.isna(value):
                 values.append("")
-            elif hasattr(value, "item"):
+                continue
+            if hasattr(value, "item"):
                 value = value.item()
             if isinstance(value, float):
                 values.append(f"{value:.6f}")
@@ -41,7 +42,23 @@ def main() -> None:
     pipeline = joblib.load(ROOT / "models" / "cancel_pipeline.joblib")
     cancel_features, _ = prepare_cancellation_data(test)
     probabilities = pipeline.predict_proba(cancel_features)[:, 1]
-    threshold = 0.10
+    threshold = float(
+        json.loads(
+            (ROOT / "models" / "cancel_threshold.json").read_text(
+                encoding="utf-8"
+            )
+        )["threshold"]
+    )
+    monitoring = json.loads(
+        (ROOT / "logs" / "monitoring_snapshot.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    if monitoring.get("requests") != 200:
+        raise ValueError("Monitoring snapshot must contain exactly 200 requests.")
+    if len(monitoring.get("sample_lines", [])) != 20:
+        raise ValueError("Monitoring snapshot must include 20 safe log examples.")
+    latency_percentiles = monitoring["percentiles_ms"]
     low = int((probabilities < threshold).sum())
     medium = int(((probabilities >= threshold) & (probabilities < 0.50)).sum())
     high = int((probabilities >= 0.50).sum())
@@ -111,12 +128,20 @@ is genuine but uncommon.
 ## Structured logging and monitoring
 
 The 200-request simulation recorded P50/P95/P99:
-**22.736950 / 30.073700 / 70.859127 milliseconds**.
+**{latency_percentiles['P50']:.6f} / {latency_percentiles['P95']:.6f} / {latency_percentiles['P99']:.6f} milliseconds**.
 The P99 matters more than the average because it exposes tail latency that
 can affect one in a hundred customers.
 
 The log contains timestamp, model version, endpoint, prediction, confidence
 and latency only. No raw request body or identifier is logged.
+
+Monitor snapshot: **{monitoring['monitor']['total_predictions']}** predictions,
+**{monitoring['monitor']['total_errors']}** errors, and a last-100 cancellation
+flag rate of **{monitoring['monitor']['cancel_flag_gauge']:.6f}**.
+
+Twenty safe JSONL records from the simulation:
+
+{markdown_table(pd.DataFrame(monitoring['sample_lines']))}
 
 ## Drift
 
@@ -178,7 +203,8 @@ comparison threshold.
 `Dockerfile` starts a slim Python 3.11 image, installs requirements before
 copying source code, and starts Uvicorn on 8000. The Docker build/run command
 could not be confirmed until Docker tooling is available in the environment.
-The CPU-only PyTorch extra-index approach is documented by the Dockerfile.
+The Dockerfile installs the CPU-only PyTorch wheel from the explicit CPU
+package index.
 
 ## Documentation
 

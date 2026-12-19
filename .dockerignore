@@ -3,6 +3,8 @@ __pycache__
 *.pyc
 .git
 .gitignore
+.env
+.env.*
 chroma_store
 logs
 *.ipynb

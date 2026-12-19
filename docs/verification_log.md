@@ -1,5 +1,62 @@
 # Verification log
 
+## Official brief recovery and current audit addendum — 2026-12-19
+
+The official assessment brief is now present at `docs/assessment_brief.md`.
+`Get-Content` returned 451 lines (the complete document), and its final section
+is the submission requirement. The earlier Part B notes and the historical
+audit below saying the brief was absent were accurate when written, before it
+was recovered; they are not the current brief status.
+
+The recovered brief explicitly provides an unavailable-Docker alternative:
+keep the Dockerfile, run the API locally with Uvicorn, and record that the
+image build could not be executed. Docker CLI is not installed/on PATH, so no
+image build or container run is claimed. The local Uvicorn check was run:
+
+```powershell
+$env:PYTHONPATH='.'
+Start-Process -FilePath '.\.venv\Scripts\python.exe' `
+  -ArgumentList @('-m','uvicorn','app.main:app','--host','127.0.0.1','--port','8000') `
+  -WorkingDirectory (Get-Location).Path -WindowStyle Hidden -PassThru
+Invoke-RestMethod http://127.0.0.1:8000/health
+Invoke-RestMethod http://127.0.0.1:8000/
+Invoke-RestMethod http://127.0.0.1:8000/info
+```
+
+Observed responses:
+
+```text
+GET /health: {"status":"ok"}
+GET /: {"message":"Zomato Order Intelligence API"}
+GET /info model_names: eta_pipeline,cancel_pipeline
+Prediction log unchanged: True
+```
+
+The launched Uvicorn process was stopped and port 8000 was no longer listening.
+This satisfies the assessment's local-Uvicorn alternative; Docker image
+build/runtime itself remains unverified.
+
+The current Part D report now uses the assessment's permitted no-cross-encoder
+fallback: the reranked row is identical to the hybrid RRF row. The former
+overlap-based reranker was not the fallback specified in the recovered brief;
+`src/support_assistant.py` was corrected, the report regenerated, and all 9
+focused Part D tests passed.
+
+Git history on local `main` contains 2 genuine commits on 2 distinct dates:
+
+```text
+00b632d  2026-12-17  Initial commit
+1e2415f  2026-12-19  Add Zomato Order Intelligence Platform deliverables
+```
+
+The assessment requires at least 12 commits on at least 8 calendar days
+between 2026-12-01 and 2026-12-20, with every message at least five words.
+The history fails the count and distinct-day requirements; `Initial commit`
+also has fewer than five words. No history was fabricated, rewritten, or
+cherry-picked. The recovered brief and current audit report are untracked, and
+other reviewed changes remain staged/unstaged pending user approval; nothing
+was committed or pushed.
+
 ## Environment
 
 - OS: Windows 11 Pro, 64-bit.
@@ -563,10 +620,11 @@ Command:
 Result: exit code 0. Verified runtime import:
 `chromadb 1.5.9`.
 
-No external sentence-transformer or generation model was downloaded. The
-assessment permits a local/stub answer path. Dense retrieval used a normalized
-TF-IDF local embedding model; keyword, security, cross-encoder fallback,
-answer and judge behavior were deterministic stubs.
+No external sentence-transformer, cross-encoder or generation model was
+downloaded. Dense retrieval used the assessment-permitted normalized TF-IDF
+stand-in; answer and judge behavior were deterministic stubs. Since no
+cross-encoder was available, the assessment-permitted fallback makes the
+reranked row identical to the hybrid RRF row.
 
 ### Index build
 
@@ -610,7 +668,7 @@ Retrieval metrics:
 | Dense cosine | 0.750000 | 0.578125 |
 | Regex BM25 | 0.750000 | 0.622396 |
 | RRF hybrid k=60 | 0.750000 | 0.588542 |
-| Overlap reranker fallback | 0.750000 | 0.579241 |
+| No-cross-encoder fallback (identical to RRF hybrid) | 0.750000 | 0.588542 |
 
 The 16 golden rank rows, two failure analyses, threshold sweep, judge cascade,
 human-versus-judge table and guardrail tables are in
@@ -803,3 +861,233 @@ exposed in this environment. Submission commit-count verification remains
 **BLOCKED** because the repository has no genuine 12-commit/8-day history and
 the system must not fabricate one. Part C and all earlier Part A/B/D artifacts
 remain unchanged.
+
+## Part C — Customer intelligence
+
+### Implementation and computed results
+
+Implemented `scripts/partC_customer_intelligence.py` and generated
+`reports/partC_customer_intelligence.md`. The analysis reads the supplied
+`data/customers.csv`, the original Part A `data/train.csv` and `data/test.csv`,
+`data/anomaly_truth.csv`, and `data/interactions.csv`. No dependencies were
+added, and anomaly truth is used only after detector fitting for evaluation.
+
+- Customer segmentation: 1,800 customers; only
+  `monthly_orders`, `avg_order_value_inr`, `promo_share`, and
+  `late_night_share` were standardized. KMeans used `n_init=10`,
+  `random_state=42`, and K=2..7. The elbow and highest Dunn index both select
+  K=3. WCSS/Dunn by K: 2: 3587.042519/0.174048; 3:
+  900.642647/0.334182; 4: 811.790502/0.010842; 5:
+  741.751326/0.013770; 6: 702.148664/0.028165; 7:
+  667.213076/0.028165.
+- Segment sizes: 338 late-night premium customers, 842 occasional
+  value-focused customers, and 620 promotion-led frequent customers. The
+  report contains each group's four original-scale means and one concrete
+  marketing/operations action.
+- PCA explained variance ratios: 0.534105, 0.404573, 0.033699, and 0.027622;
+  three components retain at least 95% (0.972378 cumulative). The report has
+  two-dimensional centroid coordinates and exactly two limitation sentences.
+- Anomaly comparison on 11,960 cleaned orders: z-score flagged 120, TP=120,
+  precision/recall/F1=1.000000/1.000000/1.000000; IQR flagged 156, TP=120,
+  0.769231/1.000000/0.869565; Isolation Forest (0.01) flagged 120, TP=117,
+  0.975000/0.975000/0.975000.
+- Isolation Forest sensitivity: contamination 0.005 flagged 60 (TP=60,
+  precision/recall/F1=1.000000/0.500000/0.666667); 0.01 flagged 120
+  (TP=117, 0.975000/0.975000/0.975000); 0.02 flagged 240 (TP=120,
+  0.500000/1.000000/0.666667). The deployment recommendation is 71 words.
+  Part A training `order_value_inr` skewness used in that recommendation is
+  10.577800763130; z-score performed best on the supplied labeled benchmark
+  despite the heavy skew.
+- Collaborative filtering: 19,694 ratings, 2,996 users, 80 restaurants,
+  91.783211% sparsity; the seed-42 80/20 split had 15,755 training and 3,939
+  test ratings. Training-global-mean RMSE=1.175105; item-based RMSE=1.005450.
+  Full-data top-five restaurant IDs were user 1: 71, 58, 56, 46, 6; user 2:
+  42, 68, 10, 8, 59; user 3: 1, 11, 12, 13, 14 (all predicted ratings 4.0).
+  Recommendations were computed from the model and exclude every item rated
+  by each user in the full interaction file.
+
+### Commands and validation evidence
+
+Direct Part C run from the repository root:
+
+```powershell
+$env:PYTHONPATH='.'
+.\.venv\Scripts\python.exe scripts\partC_customer_intelligence.py
+```
+
+Observed: `Customers: 1800; selected K: 3`; `Anomaly rows: 11960`;
+z-score F1 `1.000000`; Isolation Forest 0.01 F1 `0.975000`;
+interactions `19694`; sparsity `91.783211%`; global baseline RMSE
+`1.175105`; item RMSE `1.005450`; `Part C analysis: PASS`.
+
+Focused tests:
+
+```powershell
+$env:PYTHONPATH='.'
+.\.venv\Scripts\python.exe -m unittest tests.test_partC_customer_intelligence -v
+```
+
+Observed: **8 tests passed**. Coverage includes K=2..7, Dunn distance,
+PCA variance, anomaly truth scoring, contamination reproducibility, rated-item
+exclusion, deterministic recommendation ordering, both fallbacks, and RMSE
+improvement.
+
+To keep existing Part A/D generated files and artifacts untouched, final
+cross-stage verification ran from a temporary copy of the repository (excluding
+`.git`, `.venv`, caches, and the persisted Chroma index). Commands run there:
+
+```text
+python scripts/partA_clean_and_audit.py
+python scripts/partC_customer_intelligence.py
+python -m unittest discover -s tests -p "test_*.py" -v
+python -m compileall -q src scripts data tests app guardrails mlops
+```
+
+All commands exited 0. Part A reported 11,960 cleaned orders; eight generated
+schemas passed; train/test rows 9,568/2,392; 124/30 outlier flags; zero
+imputed missing values; NumPy/pandas difference `1.06581410364e-13`.
+The full suite reported **32 tests passed**; compileall passed. `git diff
+--check` and explicit whitespace/final-newline checks passed for the Part C
+script, report, test, and checklist.
+
+### Part C acceptance status
+
+| Criterion | Status | Evidence |
+|---|---|---|
+| Standardized KMeans, WCSS/Dunn, K selection, segment profiles/actions | PASS | K=2..7 table; elbow and Dunn agree at K=3; original-scale profile table in Part C report. |
+| PCA variance, 95% component count, centroids, two-sentence limits | PASS | Four ratios; three components reach 0.972378 cumulative; centroid table and two-sentence section. |
+| Three anomaly detectors and truth scoring | PASS | Metrics above; truth joined by order_id after fitting only. |
+| Isolation Forest sensitivity and deployment explanation | PASS | All three contamination rows; 71-word recommendation uses actual Part A training skewness. |
+| Interaction sparsity, 80/20 holdout, training-only means/similarities | PASS | 91.783211% sparsity and seed-42 split; fitted/evaluated on training ratings only. |
+| Exact top-10 positive-neighbor formula and fallbacks | PASS | Implementation and focused fallback/tie-order tests; item RMSE below baseline. |
+| Full-data top-five recommendations and rated-item exclusion | PASS | Three computed user lists match reference checks; test verifies exclusion and determinism. |
+| Part C script, report, tests, and documentation updates | PASS | Required files present; only Part C checklist items were changed and this Part C log entry was added. |
+
+Part A, Part B, Part D, and Part E files and artifacts were not modified.
+
+## Final cross-part submission audit (historical snapshot before brief recovery)
+
+At the time of this snapshot, the original `docs/assessment_brief.md` was
+absent from the repository. The findings below are historical and are
+superseded where noted in the current recovery addendum above.
+
+### Reproduction and test commands
+
+Validation ran in a fresh local clone of `main` with the reviewed staged
+working-tree patch applied. This verified the staged deliverables without
+creating a commit or contacting GitHub. From the clone root, the following
+commands completed:
+
+```powershell
+$repo = (Get-Location).Path
+$python = Join-Path $repo ".venv\Scripts\python.exe"
+$clone = Join-Path $env:TEMP ("zomato-staged-clone-" + [guid]::NewGuid().ToString("N"))
+$patch = Join-Path $env:TEMP ("zomato-staged-" + [guid]::NewGuid().ToString("N") + ".patch")
+git clone --quiet --shared $repo $clone
+git diff --cached --binary --output=$patch
+git -C $clone apply --index $patch
+Set-Location $clone
+$env:PYTHONPATH = "."
+& $python data\generate_data.py
+& $python scripts\partA_clean_and_audit.py
+& $python scripts\partC_customer_intelligence.py
+& $python -m unittest tests.test_partC_customer_intelligence -v
+& $python scripts\partD_build_index.py
+& $python scripts\partD_support_assistant.py
+& $python -m unittest tests.test_partD_support -v
+& $python mlops\drift.py
+& $python mlops\responsible_ai.py
+& $python tests\api_checks.py
+& $python mlops\pipeline_gates.py
+& $python mlops\pipeline_gates.py --fail
+& $python mlops\simulate_monitoring.py
+& $python scripts\partE_generate_report.py
+& $python -m unittest tests.test_partE -v
+& $python -m unittest discover -s tests -p "test_*.py" -v
+& $python -m compileall -q src scripts data tests app guardrails mlops
+git diff --check
+git diff --cached --check
+```
+
+Observed command outcomes:
+
+| Validation | Result | Actual evidence |
+|---|---|---|
+| Generator and Part A audit | PASS | Generator exit 0; 12,400 raw orders, eight generated schemas; 11,960 cleaned; train/test 9,568/2,392; 124/30 outlier flags; no post-imputation missing values; NumPy/pandas difference `1.06581410364e-13`. |
+| Part B saved-model use | PASS | ETA pipeline starts with `FunctionTransformer(build_features, ...)`; cancellation pipeline starts with `TrainingFrequencyFeatureBuilder`; API/offline comparison below. No training script was run. |
+| Part C analysis and focused tests | PASS | Selected K=3; Dunn `0.334182`; z-score/IQR/Isolation Forest F1 `1.000000/0.869565/0.975000`; sparsity `91.783211%`; baseline/item RMSE `1.175105/1.005450`; 8 focused tests passed. |
+| Part D index, report and focused tests | PASS | Chroma cosine index rebuilt with 18 documents and unit-norm assertion PASS; ticket accuracy `0.79/0.79`; retriever Hit Rate@3 `0.75`; BM25 MRR `0.622396`; 9 focused tests passed. |
+| Part E API checks | PASS | Six endpoints exercised; ETA and cancellation parity differences `0.000e+00`; invalid items returned 422; injection refused. |
+| Part E release gates | PASS | Normal run exited 0; deliberate `--fail` exited 1 and reported constant `rider_load`. |
+| Part E monitoring and report | PASS | Actual workspace run: 200 predictions, 0 errors, last-100 cancellation flag rate `0.210000`; P50/P95/P99 `25.263200/40.582145/78.207850` ms; 20 safe log rows included. The report's two weather rows each have seven columns. |
+| Part E tests and full suite | PASS | 6 focused Part E tests; full suite 33 tests passed. |
+| Compilation and whitespace | PASS | `compileall` exited 0; `git diff --check` and `git diff --cached --check` exited 0. |
+| Python dependency consistency | PASS | `python -m pip check`: `No broken requirements found.` |
+
+Latency values vary by run; the report is generated from the latest 200-row
+monitoring snapshot rather than fixed values. The generated log sample contains
+only timestamp, model version, endpoint, prediction, confidence, and latency.
+
+### Repairs made during the final audit
+
+- Corrected Part E Markdown serialization so missing weather KS values produce
+  one blank cell each; regenerated `reports/partE_serving_and_responsible_ai.md`
+  from existing drift results.
+- Changed the Part E report generator to use the saved cancellation threshold
+  and actual monitoring snapshot; the report now includes actual counters,
+  percentiles, and 20 safe log examples.
+- Connected request error responses to the error counter and the cancellation
+  gauge to the loaded threshold; added focused Part E tests.
+- Pinned `uvicorn==0.58.0`; made the Dockerfile request the CPU-only
+  `torch==2.9.1+cpu` wheel and install dependencies from PyPI; excluded
+  `.env` and `.env.*` from the Docker context. Added `.env.*` to Git ignores
+  while allowing the non-secret `.env.example` filename.
+- Updated README reproduction order, Part C instructions, implemented folder
+  descriptions, API/Docker usage, and current readiness caveats.
+
+### Preservation and repository checks
+
+SHA-256 hashes below were captured before audit repairs and match the
+post-repair files exactly:
+
+| Protected file | SHA-256 |
+|---|---|
+| `models/eta_pipeline.joblib` | `F584E78AF02D5761FFB63AB08281C577355C211583AEC1888FE6F5DA938C7F2D` |
+| `models/cancel_pipeline.joblib` | `B9E9ADF7A9DA824D76F9D458927552B9AAFFEBB17C7FC0C245C4F17A05BF905B` |
+| `models/cancel_mlp.pt` | `F429A6494AD8D05863D9C5D5008723BA4590FECEFCAA248C1F62DEF5D0EF1492` |
+| `models/cancel_mlp_preprocessing.joblib` | `2950A592C43A1F133F4E3E37D19963E2D664E2F3D9FB6605D80A6A673D6EB0F3` |
+| `models/cancel_threshold.json` | `A644134C73491E9C8BEC4758116871980BF866914C90B154F522C2E35DE7922E` |
+| `data/train.csv` | `6562CC15E32B27FB224CF0A0F5969257D14C6C5BBD044721AFBDFEAA6167A411` |
+| `data/test.csv` | `7EFA4FBA692C32F4277C14718C4EB686A9BB0EBAA07D390E413F9F4F007CDAED` |
+| `data/train_imputed.csv` | `4C45191B9080DEB7C1FD3A2FA2414E60695024636D067137DE62E9F62CC6856F` |
+| `data/test_imputed.csv` | `D629E990B3C404A4B693F5E22DBAEF05D026DA1119B25966FCF7B9BD2E234ADC` |
+| `reports/partA_data_audit.md` | `40E33A7E97F464A178F9DE2A1ACAE48396EBE6E1F8A2B1C3E7BADD4A81731BF4` |
+| `reports/partB_eta_model.md` | `6C521C1CCBB722B1D7ECD3B78A638502307CE553435CF4F8ACCC9E0CA3F79FD1` |
+| `reports/partB_cancel_risk.md` | `8D390DF6C4E56B0CDF63429BB0F8817E3B762631EC0FC5939CCA77A3A4A094B0` |
+| `reports/partB_neural_challenger.md` | `8E4571C14C9EFCA409C9A54F6D1DA079570DC2A877B22CE2F154BF2791D34199` |
+| `reports/partD_support_assistant.md` | `4CAA8BA15FD029D245B04669C4882F9425F23AC985C609B894A3D86D27A02046` |
+
+Part C implementation files were not edited during this audit. Protected Part A,
+B, and D files and all saved model artifacts remain unchanged. Every model file
+is below 25 MB. All 74 expected deliverables are tracked or staged. Dockerfile
+is not ignored; no `.env`, cache, notebook, image, or prohibited large artifact
+is staged. Secret-pattern scans returned no
+matches. PII-like matches were limited to `example.com`/`example.net`
+sanitization fixtures and synthetic numeric report values; no `.env` files or
+personal-data sources were found. At the time of this historical snapshot, the
+official brief was absent and its Docker alternative was not known; the
+recovered brief's alternative is now recorded in the recovery addendum above.
+
+### Remaining blockers
+
+- The original brief was missing at this snapshot, so exact compliance with
+  requirements absent from the checklist/task instructions was NOT VERIFIED;
+  the brief has since been recovered and is now available.
+- Docker CLI, Compose, and daemon were unavailable; Docker build and runtime
+  were not verified in this snapshot. The recovered brief's local-Uvicorn
+  alternative is now exercised and recorded in the recovery addendum.
+- Git history contains only two genuine commits, dated 2026-12-17 and
+  2026-12-19; it does not satisfy the requirement for 12 commits across at
+  least eight calendar days. No commits were fabricated.
+- The staged changes are on `main`, one commit ahead of `origin/main`. Remote
+  `ls-remote` could not authenticate, and no commit or push was attempted.

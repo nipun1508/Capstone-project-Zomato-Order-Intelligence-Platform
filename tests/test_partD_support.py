@@ -106,6 +106,14 @@ class PartDSupportTests(unittest.TestCase):
             self.assertLessEqual(hit_rates[name], 1.0)
             self.assertGreaterEqual(reciprocal_ranks[name], 0.0)
             self.assertLessEqual(reciprocal_ranks[name], 1.0)
+        self.assertEqual(rank_table["hybrid"].tolist(), rank_table["reranked_hybrid"].tolist())
+        self.assertEqual(hit_rates["hybrid"], hit_rates["reranked_hybrid"])
+        self.assertEqual(reciprocal_ranks["hybrid"], reciprocal_ranks["reranked_hybrid"])
+        query = load_golden()[0]["question"]
+        self.assertEqual(
+            retrievers.hybrid(query),
+            retrievers.reranked_hybrid(query),
+        )
 
     def test_oos_file_and_threshold_sweep(self) -> None:
         retrievers = PolicyRetrievers(load_policies())

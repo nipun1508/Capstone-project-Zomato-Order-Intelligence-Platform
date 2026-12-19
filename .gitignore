@@ -4,6 +4,8 @@ __pycache__/
 .pytest_cache/
 .coverage
 .env
+.env.*
+!.env.example
 logs/*
 !logs/.gitkeep
 chroma_store/

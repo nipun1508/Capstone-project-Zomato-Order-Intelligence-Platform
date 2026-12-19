@@ -146,19 +146,19 @@ $env:PYTHONPATH='.'
 
 ## Retrieval measurement
 
-| Rank table columns | Dense | BM25 | Hybrid RRF k=60 | Hybrid cross-encoder fallback |
+| Rank table columns | Dense | BM25 | Hybrid RRF k=60 | Hybrid fallback |
 |---|---|---|---|---|
-| Method | Cosine | Regex BM25 | RRF top 10 | Permitted overlap reranker fallback |
+| Method | Cosine | Regex BM25 | RRF top 10 | Identical to hybrid; no cross-encoder available |
 
 | question | expected_doc_id | Dense | BM25 | Hybrid RRF | Hybrid rerank |
 | --- | --- | --- | --- | --- | --- |
-| I never received the paneer roll I paid for, can I get compensated? | ZPOL-RF-01 | 8 | 8 | 8 | 7 |
+| I never received the paneer roll I paid for, can I get compensated? | ZPOL-RF-01 | 8 | 8 | 8 | 8 |
 | How long until my cancelled order's money comes back? | ZPOL-RF-02 | 3 | 3 | 3 | 3 |
 | The restaurant already started cooking and I cancelled, what do I get back? | ZPOL-RF-03 | 3 | 1 | 2 | 2 |
 | My food came 40 minutes later than promised, do I get anything? | ZPOL-DL-01 | 1 | 1 | 1 | 1 |
 | The delivery partner is not picking up calls | ZPOL-DL-02 | miss | miss | miss | miss |
 | UPI debited my bank but there is no order in the app | ZPOL-PY-01 | 2 | 1 | 1 | 1 |
-| Can I pay cash for a 4,500 rupee party order? | ZPOL-PY-02 | 1 | 2 | 2 | 3 |
+| Can I pay cash for a 4,500 rupee party order? | ZPOL-PY-02 | 1 | 2 | 2 | 2 |
 | I want all my personal data erased | ZPOL-AC-01 | 8 | miss | 8 | 8 |
 | How can I change the mobile number linked to my profile? | ZPOL-AC-02 | 1 | 1 | 1 | 1 |
 | The dal was spoiled, until when can I complain? | ZPOL-QL-01 | miss | miss | miss | miss |
@@ -176,7 +176,7 @@ Retrieval aggregate metrics:
 | dense | 0.750000 | 0.578125 |
 | bm25 | 0.750000 | 0.622396 |
 | hybrid | 0.750000 | 0.588542 |
-| reranked_hybrid | 0.750000 | 0.579241 |
+| reranked_hybrid | 0.750000 | 0.588542 |
 
 Failure analyses:
 

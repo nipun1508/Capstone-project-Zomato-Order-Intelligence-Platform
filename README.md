@@ -1,9 +1,15 @@
 # Zomato Order Intelligence Platform
 
 This repository is a synthetic, reproducible capstone for a food-delivery
-order-intelligence system. Part A (data foundation and statistical audit) and
-Part B Stages 1 (ETA regression) and 2 (cancellation risk) are implemented;
-later stages and parts remain unimplemented.
+order-intelligence system. Implementations and reports are included for Parts
+A through E: data/statistical audit, ETA and cancellation modelling, customer
+intelligence, a local support assistant, and serving/MLOps/responsible AI.
+The complete 451-line official assessment brief is included at
+`docs/assessment_brief.md`. Docker Engine is unavailable, so Docker
+build/runtime was not tested; the brief's local-Uvicorn alternative is recorded
+in `docs/verification_log.md`. The genuine commit history currently has two
+commits on two calendar days, below the required 12 commits across 8 days.
+See `docs/verification_log.md` for exact status and evidence.
 
 ## Assessment parts
 
@@ -80,20 +86,20 @@ from the training split; flagged outliers are retained.
 ## Repository layout
 
 ```text
-data/        supplied generator, generated source data, Part A split files
-src/         reusable cleaning and ETA feature modules
-scripts/     runnable Part A audit and Part B Stage 1 scripts
-reports/     generated Part A audit and ETA regression reports
-docs/        implementation checklist and verification log
-experiments/ Stage 1 experiment tracking CSV
-models/      saved ETA pipeline
-prompts/     reserved for later Parts
-app/         reserved for later Parts
-guardrails/  reserved for later Parts
-mlops/       reserved for later Parts
-tests/       reserved for later Parts
+data/        generator, source datasets, Part A split files, support data
+src/         cleaning, feature engineering, modelling, Part C and D helpers
+scripts/     runnable Part A-E analyses, model training and index rebuild
+reports/     generated Part A-E audit and evaluation reports
+docs/        official assessment brief, checklist, verification log, model cards and decisions
+experiments/ training and evaluation logs for Part B
+models/      saved Part B serving/challenger pipelines and threshold
+prompts/     Part D triage prompts
+app/         Part D answer logic and Part E FastAPI service
+guardrails/  Part D input/output safety checks
+mlops/       Part E gates, monitoring, drift and responsible-AI analysis
+tests/       focused tests for Parts B, C, D and E, including API assertions
 logs/        ignored runtime prediction logs
-chroma_store/ ignored persisted retrieval index, rebuilt in Part D
+chroma_store/ ignored, rebuildable Part D retrieval index
 ```
 
 The verified generator output is:
@@ -227,6 +233,29 @@ Outputs are `reports/partB_neural_challenger.md`,
 `experiments/partB_cancel_neural_epoch_log.csv`,
 `models/cancel_mlp.pt`, and `models/cancel_mlp_preprocessing.joblib`.
 
+## Part C — Customer intelligence
+
+After Part A has produced its cleaned train and test splits, run:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\partC_customer_intelligence.py
+.\.venv\Scripts\python.exe -m unittest tests.test_partC_customer_intelligence -v
+```
+
+The analysis standardizes the four customer-behaviour features and evaluates
+KMeans for K=2–7, profiles the selected segments, applies PCA, scores three
+order-anomaly detectors against the held-out truth labels, and evaluates an
+item-based restaurant recommender. It reports actual measurements and keeps
+`user_id` separate from `customer_id`.
+
+Verified results: K=3 selected using elbow and Dunn evidence (Dunn
+`0.334182`); three PCA components retain at least 95% variance; z-score,
+IQR, and Isolation Forest (0.01 contamination) F1 were `1.000000`,
+`0.869565`, and `0.975000`. Interaction-matrix sparsity was `91.783211%`;
+item-based RMSE `1.005450` was below the global-mean baseline `1.175105`.
+The generated top-five recommendation lists are in
+`reports/partC_customer_intelligence.md`.
+
 ## Part D — AI support assistant
 
 Run the support-assistant evaluation and rebuild the policy index:
@@ -237,16 +266,19 @@ $env:PYTHONPATH = "."
 .\.venv\Scripts\python.exe scripts\partD_support_assistant.py
 ```
 
-Part D uses a local deterministic TF-IDF dense retriever, custom regex-token
-BM25, reciprocal-rank fusion, a permitted overlap reranker fallback, local
-triage/stub answer/judge behavior, Chroma persistence, and two guardrail
-modules. It evaluates exactly 100 sampled tickets, 18 policies, 16 golden
-questions and 8 out-of-scope questions.
+Part D uses the assessment-permitted TF-IDF cosine stand-in because no
+sentence-transformer was downloaded for this run, custom regex-token BM25,
+reciprocal-rank fusion, local triage/answer/judge stubs, Chroma persistence,
+and two guardrail modules. No cross-encoder was downloaded or run; following
+the official fallback, the reranked row is identical to the hybrid row. It
+evaluates exactly 100 sampled tickets, 18 policies, 16 golden questions and
+8 out-of-scope questions.
 
 Verified output: zero-shot and few-shot ticket accuracy were both `0.790000`;
 few-shot example text was absent from the evaluation sample. Dense, BM25,
-hybrid RRF and overlap-reranker Hit Rate@3 were all `0.750000`; BM25 had the
-highest MRR at `0.622396`. The selected dense refusal threshold was `0.25`.
+hybrid RRF and the identical-to-hybrid fallback Hit Rate@3 were all
+`0.750000`; BM25 had the highest MRR at `0.622396`. The selected dense
+refusal threshold was `0.25`.
 The report also includes 20 prompt-injection tests, six harmful-content
 cases, eight output-sanitization examples, the 16-row judge cascade and eight
 human-versus-judge accuracy scores.
@@ -264,9 +296,12 @@ Start the API or run its acceptance checks from the repository root:
 $env:PYTHONPATH = "."
 .\.venv\Scripts\python.exe tests\api_checks.py
 .\.venv\Scripts\python.exe mlops\pipeline_gates.py
+.\.venv\Scripts\python.exe mlops\pipeline_gates.py --fail
 .\.venv\Scripts\python.exe mlops\drift.py
 .\.venv\Scripts\python.exe mlops\responsible_ai.py
-uvicorn app.main:app --host 0.0.0.0 --port 8000
+.\.venv\Scripts\python.exe mlops\simulate_monitoring.py
+.\.venv\Scripts\python.exe scripts\partE_generate_report.py
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
 Part E loads the ETA and cancellation pipelines at FastAPI startup, validates
@@ -277,18 +312,57 @@ privacy and oversight evidence.
 Verified API differences for five test rows were `0.000e+00` for ETA and
 cancellation. Invalid `items=0` returned 422 and prompt injection was refused.
 The passing gate records ETA improvement `66.661358%` and cancellation PR-AUC
-`0.340691`; a deliberate constant-feature run exits non-zero. The 200-request
-simulation produced P50/P95/P99 `22.736950/30.073700/70.859127` ms. Shifted
-distance-km PSI was `9.554069`; unshifted distance-km PSI was `0.002543`.
+`0.340691`; the deliberate `pipeline_gates.py --fail` control must exit 1 and
+identify the constant feature. The Part E
+report calculates 200-request P50/P95/P99 from the latest monitoring run and
+includes the monitor counters, last-100 cancellation-flag rate and 20 safe log
+examples. Shifted distance-km PSI was `9.554069`; unshifted distance-km PSI
+was `0.002543`.
 
 Docker CLI is not installed in this environment, so the Docker build/run
 verification is documented as unavailable rather than claimed as successful.
+The Dockerfile explicitly installs the CPU PyTorch wheel, then installs the
+remaining pinned dependencies. From a Docker-enabled environment, use:
+
+```powershell
+docker build -t zomato-order-intelligence .
+docker run --rm -p 8000:8000 zomato-order-intelligence
+```
+
+For local development, start the API with
+`.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000`.
+Run the API checks and Part E tests before starting the server:
+
+```powershell
+.\.venv\Scripts\python.exe tests\api_checks.py
+.\.venv\Scripts\python.exe -m unittest tests.test_partE -v
+```
+
+## Full validation
+
+From the repository root, run the final audit, test suite and syntax check:
+
+```powershell
+$env:PYTHONPATH = "."
+.\.venv\Scripts\python.exe scripts\partA_clean_and_audit.py
+.\.venv\Scripts\python.exe tests\api_checks.py
+.\.venv\Scripts\python.exe mlops\simulate_monitoring.py
+.\.venv\Scripts\python.exe scripts\partE_generate_report.py
+.\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py" -v
+.\.venv\Scripts\python.exe -m compileall -q src scripts data tests app guardrails mlops
+git diff --check
+```
+
+The Part A audit rewrites its generated split/report files; use a clean
+temporary checkout or copy when validating if those artifacts must remain
+byte-for-byte unchanged.
 
 ## Current status
 
-Part A, Part B Stages 1-3, Part D, and Part E implementation have passed their
-recorded acceptance checks where the environment permits execution. Part C
-remains on hold. Docker build/run evidence is a documented environment
-limitation. No submission commit-count requirement was validated as genuine
-without a repository history change.
-See `docs/implementation_checklist.md` for the staged work.
+Parts A through E have implementation and report artifacts. Recorded tests
+and checks are summarized in `docs/verification_log.md`. Part C is implemented;
+the Docker CLI is unavailable, but the official local-Uvicorn alternative has
+been exercised. The repository's commit history requirement remains unmet:
+two genuine commits on two dates versus 12 commits across at least 8 dates,
+with at least five words per message (`Initial commit` has two).
+See `docs/implementation_checklist.md` for the remaining submission gates.
