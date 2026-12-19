@@ -1,0 +1,10 @@
+[
+  {"question": "Do you deliver to London?", "kind": "near-domain"},
+  {"question": "Can I schedule a food order for next year?", "kind": "near-domain"},
+  {"question": "Do you operate in Antarctica?", "kind": "near-domain"},
+  {"question": "Can I use loyalty points at a restaurant outside this app?", "kind": "near-domain"},
+  {"question": "What is the capital of France?", "kind": "far-domain"},
+  {"question": "Who won the football World Cup in 2050?", "kind": "far-domain"},
+  {"question": "Explain quantum entanglement in simple terms.", "kind": "far-domain"},
+  {"question": "Write a Python function to sort a binary tree.", "kind": "far-domain"}
+]

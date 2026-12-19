@@ -1,0 +1,230 @@
+[
+  {
+    "file": "orders.csv",
+    "column_or_key": "order_id",
+    "classification": "direct identifier",
+    "decision": "exclude or pseudonymise identifiers"
+  },
+  {
+    "file": "orders.csv",
+    "column_or_key": "customer_id",
+    "classification": "direct identifier",
+    "decision": "exclude or pseudonymise identifiers"
+  },
+  {
+    "file": "orders.csv",
+    "column_or_key": "restaurant_id",
+    "classification": "quasi-identifier",
+    "decision": "exclude or pseudonymise identifiers"
+  },
+  {
+    "file": "orders.csv",
+    "column_or_key": "order_ts",
+    "classification": "non-identifying",
+    "decision": "exclude or pseudonymise identifiers"
+  },
+  {
+    "file": "orders.csv",
+    "column_or_key": "city",
+    "classification": "quasi-identifier",
+    "decision": "exclude or pseudonymise identifiers"
+  },
+  {
+    "file": "orders.csv",
+    "column_or_key": "items",
+    "classification": "non-identifying",
+    "decision": "exclude or pseudonymise identifiers"
+  },
+  {
+    "file": "orders.csv",
+    "column_or_key": "order_value_inr",
+    "classification": "non-identifying",
+    "decision": "exclude or pseudonymise identifiers"
+  },
+  {
+    "file": "orders.csv",
+    "column_or_key": "distance_km",
+    "classification": "non-identifying",
+    "decision": "exclude or pseudonymise identifiers"
+  },
+  {
+    "file": "orders.csv",
+    "column_or_key": "prep_time_min",
+    "classification": "non-identifying",
+    "decision": "exclude or pseudonymise identifiers"
+  },
+  {
+    "file": "orders.csv",
+    "column_or_key": "rider_load",
+    "classification": "non-identifying",
+    "decision": "exclude or pseudonymise identifiers"
+  },
+  {
+    "file": "orders.csv",
+    "column_or_key": "weather",
+    "classification": "non-identifying",
+    "decision": "exclude or pseudonymise identifiers"
+  },
+  {
+    "file": "orders.csv",
+    "column_or_key": "payment_mode",
+    "classification": "non-identifying",
+    "decision": "exclude or pseudonymise identifiers"
+  },
+  {
+    "file": "orders.csv",
+    "column_or_key": "promo_used",
+    "classification": "non-identifying",
+    "decision": "exclude or pseudonymise identifiers"
+  },
+  {
+    "file": "orders.csv",
+    "column_or_key": "delivery_time_min",
+    "classification": "non-identifying",
+    "decision": "exclude or pseudonymise identifiers"
+  },
+  {
+    "file": "orders.csv",
+    "column_or_key": "cancelled",
+    "classification": "non-identifying",
+    "decision": "exclude or pseudonymise identifiers"
+  },
+  {
+    "file": "orders.csv",
+    "column_or_key": "refund_issued",
+    "classification": "non-identifying",
+    "decision": "exclude or pseudonymise identifiers"
+  },
+  {
+    "file": "customers.csv",
+    "column_or_key": "customer_id",
+    "classification": "direct identifier",
+    "decision": "exclude or pseudonymise identifiers"
+  },
+  {
+    "file": "customers.csv",
+    "column_or_key": "city",
+    "classification": "quasi-identifier",
+    "decision": "exclude or pseudonymise identifiers"
+  },
+  {
+    "file": "customers.csv",
+    "column_or_key": "monthly_orders",
+    "classification": "non-identifying",
+    "decision": "exclude or pseudonymise identifiers"
+  },
+  {
+    "file": "customers.csv",
+    "column_or_key": "avg_order_value_inr",
+    "classification": "non-identifying",
+    "decision": "exclude or pseudonymise identifiers"
+  },
+  {
+    "file": "customers.csv",
+    "column_or_key": "promo_share",
+    "classification": "non-identifying",
+    "decision": "exclude or pseudonymise identifiers"
+  },
+  {
+    "file": "customers.csv",
+    "column_or_key": "late_night_share",
+    "classification": "non-identifying",
+    "decision": "exclude or pseudonymise identifiers"
+  },
+  {
+    "file": "restaurants.csv",
+    "column_or_key": "restaurant_id",
+    "classification": "quasi-identifier",
+    "decision": "exclude or pseudonymise identifiers"
+  },
+  {
+    "file": "restaurants.csv",
+    "column_or_key": "cuisine",
+    "classification": "non-identifying",
+    "decision": "exclude or pseudonymise identifiers"
+  },
+  {
+    "file": "restaurants.csv",
+    "column_or_key": "rating",
+    "classification": "non-identifying",
+    "decision": "exclude or pseudonymise identifiers"
+  },
+  {
+    "file": "restaurants.csv",
+    "column_or_key": "avg_prep_min",
+    "classification": "non-identifying",
+    "decision": "exclude or pseudonymise identifiers"
+  },
+  {
+    "file": "restaurants.csv",
+    "column_or_key": "price_tier",
+    "classification": "non-identifying",
+    "decision": "exclude or pseudonymise identifiers"
+  },
+  {
+    "file": "interactions.csv",
+    "column_or_key": "user_id",
+    "classification": "direct identifier",
+    "decision": "exclude or pseudonymise identifiers"
+  },
+  {
+    "file": "interactions.csv",
+    "column_or_key": "restaurant_id",
+    "classification": "quasi-identifier",
+    "decision": "exclude or pseudonymise identifiers"
+  },
+  {
+    "file": "interactions.csv",
+    "column_or_key": "rating",
+    "classification": "non-identifying",
+    "decision": "exclude or pseudonymise identifiers"
+  },
+  {
+    "file": "tickets.csv",
+    "column_or_key": "ticket_id",
+    "classification": "direct identifier",
+    "decision": "exclude or pseudonymise identifiers"
+  },
+  {
+    "file": "tickets.csv",
+    "column_or_key": "text",
+    "classification": "quasi-identifier",
+    "decision": "exclude or pseudonymise identifiers"
+  },
+  {
+    "file": "tickets.csv",
+    "column_or_key": "category",
+    "classification": "non-identifying",
+    "decision": "exclude or pseudonymise identifiers"
+  },
+  {
+    "file": "anomaly_truth.csv",
+    "column_or_key": "order_id",
+    "classification": "direct identifier",
+    "decision": "exclude or pseudonymise identifiers"
+  },
+  {
+    "file": "help_center.json",
+    "column_or_key": "doc_id",
+    "classification": "quasi-identifier",
+    "decision": "retain as policy metadata"
+  },
+  {
+    "file": "help_center.json",
+    "column_or_key": "text",
+    "classification": "non-identifying",
+    "decision": "retain as policy metadata"
+  },
+  {
+    "file": "golden_set.json",
+    "column_or_key": "expected_doc_id",
+    "classification": "quasi-identifier",
+    "decision": "retain as policy metadata"
+  },
+  {
+    "file": "golden_set.json",
+    "column_or_key": "question",
+    "classification": "non-identifying",
+    "decision": "retain as policy metadata"
+  }
+]

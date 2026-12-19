@@ -1,0 +1,23 @@
+[
+  {
+    "band":"low risk",
+    "range":"p < 0.10",
+    "action":"no action",
+    "orders_per_1000":816.889632107,
+    "cost_implication":"No screening cost; false negatives remain at baseline risk"
+  },
+  {
+    "band":"medium risk",
+    "range":"0.10 <= p < 0.50",
+    "action":"proactive confirmation message",
+    "orders_per_1000":174.7491638796,
+    "cost_implication":"15 INR expected false-positive cost; 120 INR false-negative cost"
+  },
+  {
+    "band":"high risk",
+    "range":"p >= 0.50",
+    "action":"human support call",
+    "orders_per_1000":8.3612040134,
+    "cost_implication":"Highest human-review cost; reduces false negatives"
+  }
+]

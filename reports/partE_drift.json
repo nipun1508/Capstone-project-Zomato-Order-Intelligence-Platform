@@ -1,0 +1,133 @@
+{
+  "reference": "data/train.csv",
+  "unshifted_test": [
+    {
+      "feature": "items",
+      "model_feature": "model feature",
+      "ks_statistic": 0.008047658862876254,
+      "ks_p_value": 0.9996196957539176,
+      "psi": 0.0008927983972867546,
+      "bin_count": 6,
+      "classification": "no drift"
+    },
+    {
+      "feature": "order_value_inr",
+      "model_feature": "model feature",
+      "ks_statistic": 0.013273411371237458,
+      "ks_p_value": 0.8861135851211139,
+      "psi": 0.0017706825986424663,
+      "bin_count": 10,
+      "classification": "no drift"
+    },
+    {
+      "feature": "distance_km",
+      "model_feature": "model feature",
+      "ks_statistic": 0.014176842691299322,
+      "ks_p_value": 0.847073375807622,
+      "psi": 0.002543112201576263,
+      "bin_count": 10,
+      "classification": "no drift"
+    },
+    {
+      "feature": "prep_time_min",
+      "model_feature": "not a model feature",
+      "ks_statistic": 0.014360506265292339,
+      "ks_p_value": 0.832381302490443,
+      "psi": 0.0024663093215739496,
+      "bin_count": 10,
+      "classification": "no drift"
+    },
+    {
+      "feature": "rider_load",
+      "model_feature": "not a model feature",
+      "ks_statistic": 0.004768656924080175,
+      "ks_p_value": 0.999999999992189,
+      "psi": 0.0006639011075389657,
+      "bin_count": 5,
+      "classification": "no drift"
+    },
+    {
+      "feature": "promo_used",
+      "model_feature": "model feature",
+      "ks_statistic": 0.008047658862876254,
+      "ks_p_value": 0.9996196957539176,
+      "psi": 0.0,
+      "bin_count": 1,
+      "classification": "no drift"
+    },
+    {
+      "feature": "weather",
+      "model_feature": "model feature",
+      "ks_statistic": NaN,
+      "ks_p_value": NaN,
+      "psi": 0.0006816914029117119,
+      "bin_count": 4,
+      "classification": "no drift"
+    }
+  ],
+  "shifted_test": [
+    {
+      "feature": "items",
+      "model_feature": "model feature",
+      "ks_statistic": 0.008047658862876254,
+      "ks_p_value": 0.9996196957539176,
+      "psi": 0.0008927983972867546,
+      "bin_count": 6,
+      "classification": "no drift"
+    },
+    {
+      "feature": "order_value_inr",
+      "model_feature": "model feature",
+      "ks_statistic": 0.013273411371237458,
+      "ks_p_value": 0.8861135851211139,
+      "psi": 0.0017706825986424663,
+      "bin_count": 10,
+      "classification": "no drift"
+    },
+    {
+      "feature": "distance_km",
+      "model_feature": "model feature",
+      "ks_statistic": 0.6178446143052324,
+      "ks_p_value": 3.41e-321,
+      "psi": 9.5540693669816,
+      "bin_count": 10,
+      "classification": "significant drift"
+    },
+    {
+      "feature": "prep_time_min",
+      "model_feature": "not a model feature",
+      "ks_statistic": 0.014360506265292339,
+      "ks_p_value": 0.832381302490443,
+      "psi": 0.0024663093215739496,
+      "bin_count": 10,
+      "classification": "no drift"
+    },
+    {
+      "feature": "rider_load",
+      "model_feature": "not a model feature",
+      "ks_statistic": 0.004768656924080175,
+      "ks_p_value": 0.999999999992189,
+      "psi": 0.0006639011075389657,
+      "bin_count": 5,
+      "classification": "no drift"
+    },
+    {
+      "feature": "promo_used",
+      "model_feature": "model feature",
+      "ks_statistic": 0.008047658862876254,
+      "ks_p_value": 0.9996196957539176,
+      "psi": 0.0,
+      "bin_count": 1,
+      "classification": "no drift"
+    },
+    {
+      "feature": "weather",
+      "model_feature": "model feature",
+      "ks_statistic": NaN,
+      "ks_p_value": NaN,
+      "psi": 0.23255877846945983,
+      "bin_count": 4,
+      "classification": "significant drift"
+    }
+  ]
+}

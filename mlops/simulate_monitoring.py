@@ -1,0 +1,58 @@
+"""Simulate 200 API requests and print safe monitoring evidence."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pandas as pd
+from fastapi.testclient import TestClient
+
+from app.main import app
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def main() -> None:
+    test = pd.read_csv(ROOT / "data" / "test.csv")
+    model_columns = [
+        "restaurant_id", "order_ts", "city", "items", "order_value_inr",
+        "distance_km", "prep_time_min", "rider_load", "weather",
+        "payment_mode", "promo_used",
+    ]
+    rows = test.dropna(subset=model_columns).head(200)
+    with TestClient(app) as client:
+        for _, row in rows.iterrows():
+            payload = {
+                "restaurant_id": int(row["restaurant_id"]),
+                "order_ts": str(row["order_ts"]),
+                "city": str(row["city"]),
+                "items": int(row["items"]),
+                "order_value_inr": float(row["order_value_inr"]),
+                "distance_km": float(row["distance_km"]),
+                "prep_time_min": float(row["prep_time_min"]),
+                "rider_load": int(row["rider_load"]),
+                "weather": str(row["weather"]),
+                "payment_mode": str(row["payment_mode"]),
+                "promo_used": int(row["promo_used"]),
+            }
+            response = client.post("/predict/cancel-risk", json=payload)
+            if response.status_code != 200:
+                raise AssertionError(f"Status {response.status_code}: {response.text}")
+        monitor = client.app_state if hasattr(client, "app_state") else None
+    log_path = ROOT / "logs" / "predictions.jsonl"
+    lines = log_path.read_text(encoding="utf-8").splitlines()
+    recent = [json.loads(line) for line in lines[-200:]]
+    latencies = [line["latency_ms"] for line in recent]
+    import numpy as np
+
+    percentiles = {
+        "P50": float(np.percentile(latencies, 50)),
+        "P95": float(np.percentile(latencies, 95)),
+        "P99": float(np.percentile(latencies, 99)),
+    }
+    print(json.dumps({"requests": len(recent), "percentiles_ms": percentiles, "sample_lines": recent[:20]}, indent=2))
+
+
+if __name__ == "__main__":
+    main()
