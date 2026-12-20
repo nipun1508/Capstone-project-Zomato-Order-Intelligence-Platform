@@ -6,7 +6,10 @@
 implements GET `/`, `/health`, `/info` and POST `/predict/eta`,
 `/predict/cancel-risk`, `/support/ask`. Pydantic validates item counts,
 weather, payment mode and positive distances. The cancellation pipeline
-retains no post-outcome fields.
+retains no post-outcome fields. Both saved pipelines begin with
+`FunctionTransformer(build_features, kw_args=...)`; the cancellation
+frequency map is derived from training rows and request-time inputs are
+checked for outcome leakage.
 
 Offline/online acceptance: actual ETA and cancellation differences were
 **0.000e+00** for five test rows. Invalid item count 0 returned 422 and a
@@ -28,7 +31,7 @@ is genuine but uncommon.
 ## Structured logging and monitoring
 
 The 200-request simulation recorded P50/P95/P99:
-**25.263200 / 40.582145 / 78.207850 milliseconds**.
+**26.417600 / 35.064155 / 56.473813 milliseconds**.
 The P99 matters more than the average because it exposes tail latency that
 can affect one in a hundred customers.
 
@@ -43,26 +46,26 @@ Twenty safe JSONL records from the simulation:
 
 | timestamp | model_version | endpoint | prediction | confidence | latency_ms |
 | --- | --- | --- | --- | --- | --- |
-| 2026-12-19T09:56:44Z | part-e-v1 | /predict/cancel-risk | 0.020013 | 0.020013 | 78.134000 |
-| 2026-12-19T09:56:44Z | part-e-v1 | /predict/cancel-risk | 0.188998 | 0.188998 | 30.296900 |
-| 2026-12-19T09:56:44Z | part-e-v1 | /predict/cancel-risk | 0.011929 | 0.011929 | 27.393800 |
-| 2026-12-19T09:56:44Z | part-e-v1 | /predict/cancel-risk | 0.006812 | 0.006812 | 25.176400 |
-| 2026-12-19T09:56:44Z | part-e-v1 | /predict/cancel-risk | 0.540161 | 0.540161 | 29.395600 |
-| 2026-12-19T09:56:44Z | part-e-v1 | /predict/cancel-risk | 0.053593 | 0.053593 | 27.467100 |
-| 2026-12-19T09:56:44Z | part-e-v1 | /predict/cancel-risk | 0.090662 | 0.090662 | 25.685500 |
-| 2026-12-19T09:56:44Z | part-e-v1 | /predict/cancel-risk | 0.042918 | 0.042918 | 28.134100 |
-| 2026-12-19T09:56:44Z | part-e-v1 | /predict/cancel-risk | 0.082106 | 0.082106 | 27.675300 |
-| 2026-12-19T09:56:44Z | part-e-v1 | /predict/cancel-risk | 0.013569 | 0.013569 | 30.364600 |
-| 2026-12-19T09:56:44Z | part-e-v1 | /predict/cancel-risk | 0.136047 | 0.136047 | 26.601200 |
-| 2026-12-19T09:56:44Z | part-e-v1 | /predict/cancel-risk | 0.017357 | 0.017357 | 28.072900 |
-| 2026-12-19T09:56:44Z | part-e-v1 | /predict/cancel-risk | 0.017182 | 0.017182 | 27.945700 |
-| 2026-12-19T09:56:44Z | part-e-v1 | /predict/cancel-risk | 0.122251 | 0.122251 | 26.287500 |
-| 2026-12-19T09:56:44Z | part-e-v1 | /predict/cancel-risk | 0.017190 | 0.017190 | 28.224900 |
-| 2026-12-19T09:56:45Z | part-e-v1 | /predict/cancel-risk | 0.078444 | 0.078444 | 27.580900 |
-| 2026-12-19T09:56:45Z | part-e-v1 | /predict/cancel-risk | 0.019178 | 0.019178 | 25.851500 |
-| 2026-12-19T09:56:45Z | part-e-v1 | /predict/cancel-risk | 0.118254 | 0.118254 | 24.008800 |
-| 2026-12-19T09:56:45Z | part-e-v1 | /predict/cancel-risk | 0.135502 | 0.135502 | 31.155300 |
-| 2026-12-19T09:56:45Z | part-e-v1 | /predict/cancel-risk | 0.017065 | 0.017065 | 34.085200 |
+| 2026-12-20T12:36:19Z | part-e-v1 | /predict/cancel-risk | 0.020013 | 0.020013 | 104.212900 |
+| 2026-12-20T12:36:19Z | part-e-v1 | /predict/cancel-risk | 0.188998 | 0.188998 | 29.605200 |
+| 2026-12-20T12:36:19Z | part-e-v1 | /predict/cancel-risk | 0.011929 | 0.011929 | 29.654200 |
+| 2026-12-20T12:36:19Z | part-e-v1 | /predict/cancel-risk | 0.006812 | 0.006812 | 25.877300 |
+| 2026-12-20T12:36:19Z | part-e-v1 | /predict/cancel-risk | 0.540161 | 0.540161 | 22.189900 |
+| 2026-12-20T12:36:19Z | part-e-v1 | /predict/cancel-risk | 0.053593 | 0.053593 | 22.261200 |
+| 2026-12-20T12:36:19Z | part-e-v1 | /predict/cancel-risk | 0.090662 | 0.090662 | 24.438700 |
+| 2026-12-20T12:36:19Z | part-e-v1 | /predict/cancel-risk | 0.042918 | 0.042918 | 27.381300 |
+| 2026-12-20T12:36:19Z | part-e-v1 | /predict/cancel-risk | 0.082106 | 0.082106 | 31.616400 |
+| 2026-12-20T12:36:19Z | part-e-v1 | /predict/cancel-risk | 0.013569 | 0.013569 | 22.918200 |
+| 2026-12-20T12:36:19Z | part-e-v1 | /predict/cancel-risk | 0.136047 | 0.136047 | 20.844000 |
+| 2026-12-20T12:36:19Z | part-e-v1 | /predict/cancel-risk | 0.017357 | 0.017357 | 22.576000 |
+| 2026-12-20T12:36:19Z | part-e-v1 | /predict/cancel-risk | 0.017182 | 0.017182 | 25.957100 |
+| 2026-12-20T12:36:19Z | part-e-v1 | /predict/cancel-risk | 0.122251 | 0.122251 | 25.642400 |
+| 2026-12-20T12:36:19Z | part-e-v1 | /predict/cancel-risk | 0.017190 | 0.017190 | 28.507400 |
+| 2026-12-20T12:36:19Z | part-e-v1 | /predict/cancel-risk | 0.078444 | 0.078444 | 29.910900 |
+| 2026-12-20T12:36:19Z | part-e-v1 | /predict/cancel-risk | 0.019178 | 0.019178 | 24.135700 |
+| 2026-12-20T12:36:19Z | part-e-v1 | /predict/cancel-risk | 0.118254 | 0.118254 | 25.152700 |
+| 2026-12-20T12:36:19Z | part-e-v1 | /predict/cancel-risk | 0.135502 | 0.135502 | 26.420800 |
+| 2026-12-20T12:36:19Z | part-e-v1 | /predict/cancel-risk | 0.017065 | 0.017065 | 23.094900 |
 
 ## Drift
 
@@ -148,8 +151,11 @@ comparison threshold.
 ## Packaging
 
 `Dockerfile` starts a slim Python 3.11 image, installs requirements before
-copying source code, and starts Uvicorn on 8000. The Docker build/run command
-could not be confirmed until Docker tooling is available in the environment.
+copying source code, and starts Uvicorn on 8000. Docker CLI 29.10.2 is
+installed, but Docker Engine is unavailable because the
+`dockerDesktopLinuxEngine` named pipe is missing. Therefore no image build or
+container run is claimed; the local-Uvicorn fallback is recorded in the
+verification log.
 The Dockerfile installs the CPU-only PyTorch wheel from the explicit CPU
 package index.
 

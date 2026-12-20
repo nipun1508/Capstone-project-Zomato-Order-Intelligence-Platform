@@ -30,9 +30,14 @@ hour/peak/cyclic features, order-time numeric and categorical fields, and
 restaurant attributes. `order_id` and `customer_id` are excluded identifiers.
 `delivery_time_min` and `refund_issued` are rejected by the feature builder and
 excluded from every operational classifier. Restaurant frequency counts are
-learned by `TrainingFrequencyFeatureBuilder.fit` from only that fit partition;
-they are therefore recomputed within each CV fold and refit on training rows
-for the final model. The saved pipeline embeds its training frequency map.
+computed from each fitting partition only and passed to the shared
+`build_features` function through
+`FunctionTransformer(build_features, kw_args={"freq_counts": ...})`. Each CV
+fold receives counts from that fold's fit rows; the saved pipeline embeds
+counts from all Part A training rows. The existing fitted estimator and
+preprocessor were retained when correcting the saved pipeline wrapper; no
+classifier retraining was performed, and predictions on all 2,392 held-out
+test rows remained identical.
 
 The leakage-only logistic regression intentionally uses
 `refund_issued` and `delivery_time_min`, is trained on training rows, and is
@@ -277,8 +282,8 @@ uses only features available in the operational feature contract.
 
 ## Artifacts and reproducibility
 
-- Model: `models/cancel_pipeline.joblib` (8374 bytes, SHA-256
-  `b9e9adf7a9da824d76f9d458927552b9aaffebb17c7fc0c245c4f17a05bf905b`); below the 25 MB limit.
+- Model: `models/cancel_pipeline.joblib` (3600 bytes, SHA-256
+  `09264256f6c7bcdc1cf24ce686452d3780994449ea1edbb2b56184e67cd8b2a3`); below the 25 MB limit.
 - Threshold: `models/cancel_threshold.json` (training-only OOF selection
   details; no test-derived selection data).
 - Experiment log: `experiments/partB_cancel_experiment_log.csv`; includes

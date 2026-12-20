@@ -5,11 +5,15 @@ order-intelligence system. Implementations and reports are included for Parts
 A through E: data/statistical audit, ETA and cancellation modelling, customer
 intelligence, a local support assistant, and serving/MLOps/responsible AI.
 The complete 451-line official assessment brief is included at
-`docs/assessment_brief.md`. Docker Engine is unavailable, so Docker
-build/runtime was not tested; the brief's local-Uvicorn alternative is recorded
-in `docs/verification_log.md`. The genuine commit history currently has two
-commits on two calendar days, below the required 12 commits across 8 days.
-See `docs/verification_log.md` for exact status and evidence.
+`docs/assessment_brief.md`. Docker CLI 29.10.2 is present, but Docker Engine
+is unavailable in this environment, so no image build/container run is
+claimed; the official local-Uvicorn alternative was exercised. The published
+destination is
+`https://github.com/nipun1508/Capstone-project-Zomato-Order-Intelligence-Platform`.
+Its verified `main` commit is recorded in `docs/verification_log.md`.
+The genuine history has five commits across two dates and does not meet the
+12-commit/eight-day requirement; two commit messages also contain fewer than
+five words.
 
 ## Assessment parts
 
@@ -71,7 +75,7 @@ Use Python 3.11 or 3.12. The checked environment for Part A is recorded in
 
 ```powershell
 py -3.11 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 .\.venv\Scripts\python.exe data\generate_data.py
 $env:PYTHONPATH = "."
 .\.venv\Scripts\python.exe scripts\partA_clean_and_audit.py
@@ -201,8 +205,11 @@ that model is not saved or used operationally.
 Outputs are `reports/partB_cancel_risk.md`,
 `experiments/partB_cancel_experiment_log.csv`,
 `models/cancel_pipeline.joblib`, and `models/cancel_threshold.json`.
-Stage 2 dependencies are pinned in `requirements.txt`. Do not load joblib
-artifacts from untrusted sources.
+Runtime dependencies are pinned in `requirements.txt`; the test runner is
+pinned in `requirements-dev.txt`. The saved cancellation pipeline starts with
+`FunctionTransformer(build_features, kw_args=...)` and embeds only the
+restaurant counts from its fitting rows. CV folds use their own fitting-row
+counts. Do not load joblib artifacts from untrusted sources.
 
 ## Part B — Stage 3 neural challenger
 
@@ -319,10 +326,12 @@ includes the monitor counters, last-100 cancellation-flag rate and 20 safe log
 examples. Shifted distance-km PSI was `9.554069`; unshifted distance-km PSI
 was `0.002543`.
 
-Docker CLI is not installed in this environment, so the Docker build/run
-verification is documented as unavailable rather than claimed as successful.
-The Dockerfile explicitly installs the CPU PyTorch wheel, then installs the
-remaining pinned dependencies. From a Docker-enabled environment, use:
+Docker CLI is installed, but Docker Engine is not running (the
+`dockerDesktopLinuxEngine` named pipe is unavailable), so build/runtime remain
+unverified. The official brief's local-Uvicorn alternative is recorded in the
+verification log. The Dockerfile explicitly installs the CPU PyTorch wheel,
+then installs the remaining pinned dependencies. From a Docker-enabled
+environment, use:
 
 ```powershell
 docker build -t zomato-order-intelligence .
@@ -344,11 +353,12 @@ From the repository root, run the final audit, test suite and syntax check:
 
 ```powershell
 $env:PYTHONPATH = "."
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 .\.venv\Scripts\python.exe scripts\partA_clean_and_audit.py
 .\.venv\Scripts\python.exe tests\api_checks.py
 .\.venv\Scripts\python.exe mlops\simulate_monitoring.py
 .\.venv\Scripts\python.exe scripts\partE_generate_report.py
-.\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py" -v
+.\.venv\Scripts\python.exe -m pytest -q
 .\.venv\Scripts\python.exe -m compileall -q src scripts data tests app guardrails mlops
 git diff --check
 ```
@@ -360,9 +370,11 @@ byte-for-byte unchanged.
 ## Current status
 
 Parts A through E have implementation and report artifacts. Recorded tests
-and checks are summarized in `docs/verification_log.md`. Part C is implemented;
-the Docker CLI is unavailable, but the official local-Uvicorn alternative has
-been exercised. The repository's commit history requirement remains unmet:
-two genuine commits on two dates versus 12 commits across at least 8 dates,
-with at least five words per message (`Initial commit` has two).
+and checks are summarized in `docs/verification_log.md`. The full suite passes
+in the checked Python 3.11 virtual environment. Docker Engine remains
+unavailable, but the official local-Uvicorn alternative has been exercised.
+The commit-history requirement remains unmet: five genuine commits across two
+dates versus 12 commits across at least eight dates, and two messages are
+shorter than five words. The saved cancellation pipeline now uses the required
+shared `build_features` FunctionTransformer without retraining its classifier.
 See `docs/implementation_checklist.md` for the remaining submission gates.

@@ -11,13 +11,16 @@ import numpy as np
 import pandas as pd
 from imblearn.over_sampling import SMOTE
 from sklearn.linear_model import LogisticRegression
+from sklearn.preprocessing import FunctionTransformer
 
 from src.cancellation import (
     LEAKAGE_COLUMNS,
     TrainingFrequencyFeatureBuilder,
     make_cancellation_pipeline,
     prepare_cancellation_data,
+    restaurant_frequency_counts,
 )
+from src.features import build_features
 
 
 class CancellationDataTests(unittest.TestCase):
@@ -48,11 +51,32 @@ class CancellationDataTests(unittest.TestCase):
         self.assertTrue(np.isfinite(transformed["restaurant_frequency"]).all())
         self.assertEqual(list(transformed.columns), list(builder.get_feature_names_out()))
 
+    def test_pipeline_uses_shared_function_transformer_with_fit_counts(self) -> None:
+        features, target = prepare_cancellation_data(self.training.head(500))
+        fit_rows = features.iloc[:400]
+        fit_target = target.iloc[:400]
+        expected_counts = restaurant_frequency_counts(fit_rows)
+        pipeline = make_cancellation_pipeline(
+            LogisticRegression(max_iter=1000),
+            freq_counts=expected_counts,
+        )
+        step = pipeline.named_steps["feature_builder"]
+
+        self.assertIsInstance(step, FunctionTransformer)
+        self.assertIs(step.func, build_features)
+        self.assertEqual(step.kw_args["freq_counts"], expected_counts)
+        self.assertTrue(step.kw_args["reject_leakage"])
+
+        pipeline.fit(fit_rows, fit_target)
+        transformed = step.transform(features.iloc[400:405])
+        self.assertTrue(np.isfinite(transformed["restaurant_frequency"]).all())
+
     def test_pipeline_predicts_and_rejects_leaky_features(self) -> None:
         features, target = prepare_cancellation_data(self.training.head(500))
         pipeline = make_cancellation_pipeline(
             LogisticRegression(max_iter=1000),
             sampler=SMOTE(random_state=42, k_neighbors=5),
+            freq_counts=restaurant_frequency_counts(features),
         )
         pipeline.fit(features, target)
 
@@ -77,7 +101,13 @@ class CancellationDataTests(unittest.TestCase):
 
         test = pd.read_csv("data/test.csv")
         features, _ = prepare_cancellation_data(test)
-        predictions = joblib.load(model_path).predict_proba(features.head(5))[:, 1]
+        pipeline = joblib.load(model_path)
+        step = pipeline.named_steps["feature_builder"]
+        self.assertIsInstance(step, FunctionTransformer)
+        self.assertIs(step.func, build_features)
+        self.assertEqual(set(step.kw_args), {"freq_counts", "reject_leakage"})
+        self.assertTrue(step.kw_args["reject_leakage"])
+        predictions = pipeline.predict_proba(features.head(5))[:, 1]
         self.assertEqual(predictions.shape, (5,))
         self.assertTrue(np.isfinite(predictions).all())
 

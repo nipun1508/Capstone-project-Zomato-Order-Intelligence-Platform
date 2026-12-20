@@ -106,7 +106,10 @@ def main() -> None:
 implements GET `/`, `/health`, `/info` and POST `/predict/eta`,
 `/predict/cancel-risk`, `/support/ask`. Pydantic validates item counts,
 weather, payment mode and positive distances. The cancellation pipeline
-retains no post-outcome fields.
+retains no post-outcome fields. Both saved pipelines begin with
+`FunctionTransformer(build_features, kw_args=...)`; the cancellation
+frequency map is derived from training rows and request-time inputs are
+checked for outcome leakage.
 
 Offline/online acceptance: actual ETA and cancellation differences were
 **0.000e+00** for five test rows. Invalid item count 0 returned 422 and a
@@ -201,8 +204,11 @@ comparison threshold.
 ## Packaging
 
 `Dockerfile` starts a slim Python 3.11 image, installs requirements before
-copying source code, and starts Uvicorn on 8000. The Docker build/run command
-could not be confirmed until Docker tooling is available in the environment.
+copying source code, and starts Uvicorn on 8000. Docker CLI 29.10.2 is
+installed, but Docker Engine is unavailable because the
+`dockerDesktopLinuxEngine` named pipe is missing. Therefore no image build or
+container run is claimed; the local-Uvicorn fallback is recorded in the
+verification log.
 The Dockerfile installs the CPU-only PyTorch wheel from the explicit CPU
 package index.
 

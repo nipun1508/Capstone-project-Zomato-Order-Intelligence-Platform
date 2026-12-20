@@ -1,6 +1,84 @@
 # Verification log
 
-## Official brief recovery and current audit addendum — 2026-12-19
+## Current validation addendum — 2026-12-20
+
+This addendum supersedes older dated snapshots below. The official brief is
+available at `docs/assessment_brief.md` (451 lines). The repository root is
+`C:\Users\NIPUN\OneDrive\Desktop\zomato-order-intelligence`; the intended
+GitHub destination is
+`https://github.com/nipun1508/Capstone-project-Zomato-Order-Intelligence-Platform`.
+At the start of this validation, destination `main` and local `main` both
+pointed to `db7e3f644db00720e0446eed7346be642b20f282`. The root clone's old
+`origin` initially pointed to `Capstone--Nipun-project`; it has now been
+preserved as `legacy`, and `origin` points to the correct destination. The
+destination still points to the published baseline while the validated
+correction changes await a non-force push.
+
+### Cancellation pipeline correction
+
+The assessment requires both saved pipelines to start with the shared
+`FunctionTransformer(build_features, kw_args=...)`. Before correction,
+`models/cancel_pipeline.joblib` started with
+`TrainingFrequencyFeatureBuilder`. The original artifact was backed up outside
+the repository at
+`C:\Users\NIPUN\.copilot\session-state\b76fc8f3-f844-479e-aa70-f364f72a0ad4\files\pre-cancellation-pipeline-repair\cancel_pipeline.joblib`
+(SHA-256 `B9E9ADF7A9DA824D76F9D458927552B9AAFFEBB17C7FC0C245C4F17A05BF905B`).
+The fitted preprocessor and classifier were retained; no model retraining
+occurred. The first step now is
+`FunctionTransformer(build_features, kw_args={"freq_counts": ..., "reject_leakage": True})`.
+The frequency map exactly matches `restaurant_id.value_counts()` from
+`data/train.csv`; CV code supplies counts from each fold's fitting rows.
+
+Actual correction checks:
+
+```text
+Full held-out rows checked: 2392
+Old/new probability maximum absolute difference: 0.000e+00
+Fresh-process joblib reload: PASS
+Leakage-column rejection: PASS
+Corrected artifact size: 3600 bytes
+Corrected artifact SHA-256: 09264256F6C7BCDC1CF24CE686452D3780994449EA1EDBB2B56184E67CD8B2A3
+Part B two-fold CV smoke check: PASS; 400 rows; 400 OOF predictions
+```
+
+### Executed validation results
+
+| Check | Result | Observed evidence |
+|---|---|---|
+| Full test suite | PASS | `python -m pytest -q`: 34 passed. |
+| Cancellation focused tests | PASS | 5 passed, including FunctionTransformer structure, persistence, parity and leakage rejection. |
+| Part A | PASS | Ran generator and audit in a disposable clone: 12,400 raw orders, 8 schema checks, 11,960 cleaned; train/test 9,568/2,392; 124/30 outlier flags; zero post-imputation missing values; pandas/NumPy max difference `1.06581410364e-13`. Root datasets/splits were not regenerated. |
+| Part B | PASS | Corrected saved cancellation artifact; exact 2,392-row parity; API parity; two-fold CV smoke check. Full model-training script was not rerun to avoid unnecessary retraining. |
+| Part C | PASS | Disposable-clone analysis: K=3; 1,800 customers; 11,960 anomaly rows; Isolation Forest F1 `0.975000`; interaction sparsity `91.783211%`; baseline/item RMSE `1.175105/1.005450`. |
+| Part D | PASS | Disposable-clone index rebuild: Chroma count 18, unit norm PASS. Hit Rate@3 `0.75`; Hybrid and fallback MRR both `0.588542`; BM25 MRR `0.622396`. |
+| Part E API | PASS | `tests/api_checks.py`: ETA and cancellation max differences `0.000e+00`; invalid items returned 422; injection refused. |
+| Part E release gates | PASS | Normal gate passed (ETA RMSE `4.917324`, baseline `14.749624`, improvement `66.661358%`, cancellation PR-AUC `0.340691`). Deliberate `--fail` exited 1 and identified constant `rider_load`. |
+| Part E monitoring | PASS | Fresh 200-request simulation: 0 errors, last-100 cancellation flag rate `0.210000`; P50/P95/P99 `26.417600/35.064155/56.473813` ms; report regenerated from this snapshot. |
+| Part E local-Uvicorn fallback | PASS | `/health`, `/`, `/info` returned expected responses; the exact started process was stopped and port 8000 had no listener. |
+| Docker build/container | BLOCKED | Docker CLI `29.10.2` is present, but Engine is unavailable: `dockerDesktopLinuxEngine` named pipe not found. User could not start Docker Desktop. No build/container success is claimed. No Compose file is present. |
+| Dependencies/compile/whitespace | PASS | `pip install -r requirements-dev.txt`; virtualenv `pip check` reported no broken requirements; `compileall` and both Git whitespace checks passed. |
+
+`requirements-dev.txt` now includes the pinned test runner `pytest==9.2.0`
+and references the runtime `requirements.txt`. API/release-gate execution and
+tests may append to ignored runtime logs; no protected dataset or neural model
+was intentionally regenerated.
+
+### GitHub, repository, and remaining criteria
+
+The destination repository was published at
+`db7e3f644db00720e0446eed7346be642b20f282` before this repair. The root
+repository's `main` has five genuine commits over two dates (2026-12-17 and
+2026-12-19), not the required 12 commits over eight dates; two messages are
+“Initial commit” and fail the five-word minimum. This criterion is a
+**FAIL** and will not be fabricated or backdated.
+
+The nested local target clone was fetched for comparison but not checked out,
+reset, or overwritten. It has local `main` `1a01fae7e703eaaa857967eba8648cb4da41b48f`
+and now reports one local commit ahead/five behind the destination remote;
+do not pull or reset it blindly. The final code and audit changes must be
+published to the correct destination after checks, without force-pushing.
+
+## Historical brief recovery snapshot — 2026-12-19 (superseded)
 
 The official assessment brief is now present at `docs/assessment_brief.md`.
 `Get-Content` returned 451 lines (the complete document), and its final section

@@ -11,7 +11,7 @@ from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
 from sklearn.pipeline import Pipeline as SklearnPipeline
-from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, StandardScaler
 
 from src.features import (
     CATEGORICAL_FEATURES,
@@ -64,6 +64,15 @@ def prepare_cancellation_data(
     predictors = frame.loc[:, CANCELLATION_SOURCE_COLUMNS].copy()
     _validate_predictors(predictors)
     return predictors, target.astype("int8").rename(CANCELLATION_TARGET)
+
+
+def restaurant_frequency_counts(frame: pd.DataFrame) -> dict[int, int]:
+    """Count restaurants from only the rows supplied by the fitting split."""
+    _validate_predictors(frame)
+    return {
+        int(restaurant_id): int(count)
+        for restaurant_id, count in frame["restaurant_id"].value_counts().items()
+    }
 
 
 class TrainingFrequencyFeatureBuilder(BaseEstimator, TransformerMixin):
@@ -119,12 +128,24 @@ def _make_preprocessor() -> ColumnTransformer:
 
 
 def make_cancellation_pipeline(
-    classifier: Any, sampler: Any = None
+    classifier: Any,
+    sampler: Any = None,
+    *,
+    freq_counts: dict[int, int],
 ) -> Pipeline:
-    """Build a pipeline whose learned steps and optional sampler fit per fold."""
+    """Build a pipeline embedding the fitting split's restaurant frequencies."""
     return Pipeline(
         steps=[
-            ("feature_builder", TrainingFrequencyFeatureBuilder()),
+            (
+                "feature_builder",
+                FunctionTransformer(
+                    build_features,
+                    kw_args={
+                        "freq_counts": dict(freq_counts),
+                        "reject_leakage": True,
+                    },
+                ),
+            ),
             ("preprocessor", _make_preprocessor()),
             ("sampler", sampler if sampler is not None else "passthrough"),
             ("classifier", classifier),

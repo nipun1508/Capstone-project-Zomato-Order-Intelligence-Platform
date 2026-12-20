@@ -51,13 +51,22 @@ def _restaurant_catalog() -> pd.DataFrame:
 
 
 def build_features(
-    df: pd.DataFrame, freq_counts: dict[int, int]
+    df: pd.DataFrame,
+    freq_counts: dict[int, int],
+    reject_leakage: bool = False,
 ) -> pd.DataFrame:
     """Build ETA predictors using a fixed training frequency map.
 
     The restaurant frequency dictionary is supplied by the caller and is not
     recomputed from validation, test, or prediction-request rows.
     """
+    if reject_leakage:
+        leaked = {"delivery_time_min", "cancelled", "refund_issued"}.intersection(
+            df.columns
+        )
+        if leaked:
+            raise ValueError(f"Target leakage columns are not allowed: {sorted(leaked)}")
+
     required = {
         "restaurant_id",
         "order_ts",

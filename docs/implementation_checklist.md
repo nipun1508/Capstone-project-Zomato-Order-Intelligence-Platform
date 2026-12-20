@@ -141,6 +141,10 @@ its acceptance evidence recorded.
   raw-margin additivity assertion, and plain-language explanations.
 - [x] Save `models/cancel_pipeline.joblib` under 25 MB and
   `models/cancel_threshold.json`.
+- [x] Save the cancellation pipeline with
+  `FunctionTransformer(build_features, kw_args=...)` as its first step;
+  embed full Part A training counts in the final artifact and fold-only counts
+  in cross-validation. Verify test predictions remain unchanged.
 - [x] Produce `reports/partB_cancel_risk.md` and the Stage 2 runnable script.
 
 ### Stage 3 — Neural challenger (8 marks)

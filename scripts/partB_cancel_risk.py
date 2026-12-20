@@ -40,9 +40,9 @@ if str(ROOT) not in sys.path:
 from src.cancellation import (  # noqa: E402
     CANCELLATION_TARGET,
     LEAKAGE_COLUMNS,
-    TrainingFrequencyFeatureBuilder,
     make_cancellation_pipeline,
     prepare_cancellation_data,
+    restaurant_frequency_counts,
 )
 
 RANDOM_STATE = 42
@@ -106,11 +106,17 @@ def _evaluate_cv(
     oof_probability = np.full(len(y), np.nan, dtype=float)
     fold_results: list[dict[str, float | int]] = []
     for fold_number, (fit_indices, validation_indices) in enumerate(folds, start=1):
-        fold_pipeline = _fit_with_training_class_ratio(clone(pipeline), y.iloc[fit_indices])
         X_fit = X.iloc[fit_indices]
         y_fit = y.iloc[fit_indices]
         X_validation = X.iloc[validation_indices]
         y_validation = y.iloc[validation_indices]
+        fold_pipeline = clone(pipeline)
+        fold_pipeline.set_params(
+            feature_builder__kw_args={
+                "freq_counts": restaurant_frequency_counts(X_fit)
+            }
+        )
+        fold_pipeline = _fit_with_training_class_ratio(fold_pipeline, y_fit)
         fold_pipeline.fit(X_fit, y_fit)
         probability = fold_pipeline.predict_proba(X_validation)[:, 1]
         if not np.isfinite(probability).all():
@@ -303,6 +309,7 @@ def main() -> None:
     train_hash = hashlib.sha256(TRAIN_PATH.read_bytes()).hexdigest()
     X_train, y_train = prepare_cancellation_data(train_frame)
     X_test, y_test = prepare_cancellation_data(test_frame)
+    training_freq_counts = restaurant_frequency_counts(X_train)
     if len(train_frame) != 9568 or len(test_frame) != 2392:
         raise AssertionError("Part A split row counts changed; refusing to continue.")
     if set(y_train.unique()) != {0, 1} or set(y_test.unique()) != {0, 1}:
@@ -318,16 +325,19 @@ def main() -> None:
     experiment_rows: list[dict[str, object]] = []
     candidates = {
         "default_logistic": make_cancellation_pipeline(
-            LogisticRegression(max_iter=2000, random_state=RANDOM_STATE)
+            LogisticRegression(max_iter=2000, random_state=RANDOM_STATE),
+            freq_counts=training_freq_counts,
         ),
         "class_weighted_logistic": make_cancellation_pipeline(
             LogisticRegression(
                 class_weight="balanced", max_iter=2000, random_state=RANDOM_STATE
-            )
+            ),
+            freq_counts=training_freq_counts,
         ),
         "smote_logistic": make_cancellation_pipeline(
             LogisticRegression(max_iter=2000, random_state=RANDOM_STATE),
             sampler=SMOTE(random_state=RANDOM_STATE, k_neighbors=5),
+            freq_counts=training_freq_counts,
         ),
         "weighted_random_forest": make_cancellation_pipeline(
             RandomForestClassifier(
@@ -337,7 +347,8 @@ def main() -> None:
                 class_weight="balanced",
                 random_state=RANDOM_STATE,
                 n_jobs=1,
-            )
+            ),
+            freq_counts=training_freq_counts,
         ),
         "xgboost_scale_pos_weight": make_cancellation_pipeline(
             XGBClassifier(
@@ -353,7 +364,8 @@ def main() -> None:
                 tree_method="hist",
                 random_state=RANDOM_STATE,
                 n_jobs=1,
-            )
+            ),
+            freq_counts=training_freq_counts,
         ),
     }
 
@@ -375,7 +387,8 @@ def main() -> None:
     tree_summaries: dict[float, dict[str, float]] = {}
     tree_pipelines: dict[float, object] = {}
     unpruned_pipeline = make_cancellation_pipeline(
-        DecisionTreeClassifier(criterion="gini", random_state=RANDOM_STATE)
+        DecisionTreeClassifier(criterion="gini", random_state=RANDOM_STATE),
+        freq_counts=training_freq_counts,
     )
     print("Cross-validating unpruned Gini tree...")
     unpruned_summary, _ = _evaluate_cv(
@@ -394,7 +407,8 @@ def main() -> None:
                 criterion="gini",
                 ccp_alpha=alpha,
                 random_state=RANDOM_STATE,
-            )
+            ),
+            freq_counts=training_freq_counts,
         )
         print(f"Cross-validating {name}...")
         tree_summaries[alpha], _ = _evaluate_cv(
@@ -450,6 +464,9 @@ def main() -> None:
     final_pipeline = _fit_with_training_class_ratio(
         clone(selected_pipeline), y_train
     )
+    final_pipeline.set_params(
+        feature_builder__kw_args={"freq_counts": training_freq_counts}
+    )
     final_pipeline.fit(X_train, y_train)
     MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
     joblib.dump(final_pipeline, MODEL_PATH)
@@ -492,8 +509,12 @@ def main() -> None:
 
     # Required diagnostic fits are training-only; their test scores are reported,
     # never used to change the selected model or threshold.
-    unpruned_final = clone(unpruned_pipeline).fit(X_train, y_train)
-    pruned_final = clone(pruned_pipeline).fit(X_train, y_train)
+    unpruned_final = clone(unpruned_pipeline).set_params(
+        feature_builder__kw_args={"freq_counts": training_freq_counts}
+    ).fit(X_train, y_train)
+    pruned_final = clone(pruned_pipeline).set_params(
+        feature_builder__kw_args={"freq_counts": training_freq_counts}
+    ).fit(X_train, y_train)
     unpruned_train_ap = float(
         average_precision_score(y_train, unpruned_final.predict_proba(X_train)[:, 1])
     )
@@ -535,6 +556,9 @@ def main() -> None:
     # XGBoost exposes the raw margin required for a faithful additive SHAP check.
     xgb_pipeline = _fit_with_training_class_ratio(
         clone(candidates["xgboost_scale_pos_weight"]), y_train
+    )
+    xgb_pipeline.set_params(
+        feature_builder__kw_args={"freq_counts": training_freq_counts}
     )
     xgb_pipeline.fit(X_train, y_train)
     shap_importance, shap_examples, shap_base, shap_max_error = _shap_report(
@@ -809,9 +833,10 @@ hour/peak/cyclic features, order-time numeric and categorical fields, and
 restaurant attributes. `order_id` and `customer_id` are excluded identifiers.
 `delivery_time_min` and `refund_issued` are rejected by the feature builder and
 excluded from every operational classifier. Restaurant frequency counts are
-learned by `TrainingFrequencyFeatureBuilder.fit` from only that fit partition;
-they are therefore recomputed within each CV fold and refit on training rows
-for the final model. The saved pipeline embeds its training frequency map.
+computed from each fitting partition only and passed to the shared
+`build_features` function through `FunctionTransformer(build_features,
+kw_args={"freq_counts": ...})`. Each CV fold receives counts from that fold's
+fit rows; the saved pipeline embeds counts from all Part A training rows.
 
 The leakage-only logistic regression intentionally uses
 `refund_issued` and `delivery_time_min`, is trained on training rows, and is
