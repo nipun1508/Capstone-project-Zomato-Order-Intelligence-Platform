@@ -10,10 +10,11 @@ is unavailable in this environment, so no image build/container run is
 claimed; the official local-Uvicorn alternative was exercised. The published
 destination is
 `https://github.com/nipun1508/Capstone-project-Zomato-Order-Intelligence-Platform`.
-Its verified `main` commit is recorded in `docs/verification_log.md`.
-The genuine history has five commits across two dates and does not meet the
-12-commit/eight-day requirement; two commit messages also contain fewer than
-five words.
+The cancellation-pipeline correction was published to `main` at
+`e79f2899405ba86b51f7c2995e542a22e1bb770b`; final audit documentation is
+published on the same branch. The genuine history has seven commits across
+three dates and does not meet the 12-commit/eight-day requirement; two commit
+messages also contain fewer than five words.
 
 ## Assessment parts
 
@@ -373,8 +374,9 @@ Parts A through E have implementation and report artifacts. Recorded tests
 and checks are summarized in `docs/verification_log.md`. The full suite passes
 in the checked Python 3.11 virtual environment. Docker Engine remains
 unavailable, but the official local-Uvicorn alternative has been exercised.
-The commit-history requirement remains unmet: five genuine commits across two
-dates versus 12 commits across at least eight dates, and two messages are
-shorter than five words. The saved cancellation pipeline now uses the required
-shared `build_features` FunctionTransformer without retraining its classifier.
-See `docs/implementation_checklist.md` for the remaining submission gates.
+The commit-history requirement remains unmet: seven genuine commits across
+three dates versus 12 commits across at least eight dates, and two messages
+are shorter than five words. The saved cancellation pipeline now uses the
+required shared `build_features` FunctionTransformer without retraining its
+classifier. See `docs/implementation_checklist.md` for the remaining
+submission gates.

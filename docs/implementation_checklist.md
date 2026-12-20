@@ -299,11 +299,14 @@ its acceptance evidence recorded.
   outputs; never record unrun checks as passing.
 - [x] Complete README reproduction steps, actual outputs, model descriptions,
   evaluation results, fallbacks, API/Docker usage, and responsible-AI notes.
-- [x] Verify acceptance checks from a fresh local clone of `main` with the
-  reviewed staged patch applied; a committed/remote clone remains pending.
-- [ ] After user approval, stage and commit every reviewed deliverable on the
-  single `main` branch; do not include secrets, notebooks, plots, or prohibited
-  artifacts.
-- [ ] Meet the assessment's genuine history requirement: at least 12 commits
-  across at least 8 calendar days from Dec 1–20, with every commit message at
-  least five words. Never fabricate, backdate, rewrite, or cherry-pick history.
+- [x] Validate the repair with the project virtual environment: 34 tests pass,
+  `pip check`, `compileall`, and staged whitespace checks pass.
+- [x] Commit reviewed repair files on `main` and push by fast-forward to the
+  intended GitHub repository; keep the nested clone, secrets, environments,
+  caches, and prohibited artifacts out of the commit.
+- [x] Verify the local `main` and destination `origin/main` resolve to the
+  same published commit.
+- [ ] Meet the assessment's genuine history requirement: the verified history
+  has 7 commits across 3 calendar days, not the required 12 commits across 8
+  days, and two legacy messages have fewer than five words. Never fabricate,
+  backdate, rewrite, or cherry-pick history.

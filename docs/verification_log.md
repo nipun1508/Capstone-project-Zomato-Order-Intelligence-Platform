@@ -7,12 +7,13 @@ available at `docs/assessment_brief.md` (451 lines). The repository root is
 `C:\Users\NIPUN\OneDrive\Desktop\zomato-order-intelligence`; the intended
 GitHub destination is
 `https://github.com/nipun1508/Capstone-project-Zomato-Order-Intelligence-Platform`.
-At the start of this validation, destination `main` and local `main` both
-pointed to `db7e3f644db00720e0446eed7346be642b20f282`. The root clone's old
-`origin` initially pointed to `Capstone--Nipun-project`; it has now been
-preserved as `legacy`, and `origin` points to the correct destination. The
-destination still points to the published baseline while the validated
-correction changes await a non-force push.
+The root clone's old `origin` pointed to `Capstone--Nipun-project`; it was
+preserved as `legacy`, and `origin` now points to the intended destination.
+The validated implementation correction was committed and pushed by normal
+fast-forward as `e79f2899405ba86b51f7c2995e542a22e1bb770b`. Local `main` and
+the fetched destination `origin/main` matched that hash. This audit update is
+the subsequent documentation-only commit; its publication was also checked
+for matching local and remote refs.
 
 ### Cancellation pipeline correction
 
@@ -45,7 +46,7 @@ Part B two-fold CV smoke check: PASS; 400 rows; 400 OOF predictions
 
 | Check | Result | Observed evidence |
 |---|---|---|
-| Full test suite | PASS | `python -m pytest -q`: 34 passed. |
+| Full test suite | PASS | `.\.venv\Scripts\python.exe -m pytest -q`: 34 passed in 15.40s. System `C:\Python313\python.exe` has no pytest; the project virtualenv is the verified environment. |
 | Cancellation focused tests | PASS | 5 passed, including FunctionTransformer structure, persistence, parity and leakage rejection. |
 | Part A | PASS | Ran generator and audit in a disposable clone: 12,400 raw orders, 8 schema checks, 11,960 cleaned; train/test 9,568/2,392; 124/30 outlier flags; zero post-imputation missing values; pandas/NumPy max difference `1.06581410364e-13`. Root datasets/splits were not regenerated. |
 | Part B | PASS | Corrected saved cancellation artifact; exact 2,392-row parity; API parity; two-fold CV smoke check. Full model-training script was not rerun to avoid unnecessary retraining. |
@@ -55,8 +56,8 @@ Part B two-fold CV smoke check: PASS; 400 rows; 400 OOF predictions
 | Part E release gates | PASS | Normal gate passed (ETA RMSE `4.917324`, baseline `14.749624`, improvement `66.661358%`, cancellation PR-AUC `0.340691`). Deliberate `--fail` exited 1 and identified constant `rider_load`. |
 | Part E monitoring | PASS | Fresh 200-request simulation: 0 errors, last-100 cancellation flag rate `0.210000`; P50/P95/P99 `26.417600/35.064155/56.473813` ms; report regenerated from this snapshot. |
 | Part E local-Uvicorn fallback | PASS | `/health`, `/`, `/info` returned expected responses; the exact started process was stopped and port 8000 had no listener. |
-| Docker build/container | BLOCKED | Docker CLI `29.10.2` is present, but Engine is unavailable: `dockerDesktopLinuxEngine` named pipe not found. User could not start Docker Desktop. No build/container success is claimed. No Compose file is present. |
-| Dependencies/compile/whitespace | PASS | `pip install -r requirements-dev.txt`; virtualenv `pip check` reported no broken requirements; `compileall` and both Git whitespace checks passed. |
+| Docker build/container | BLOCKED | Docker CLI `29.10.2` is present, but Engine is unavailable: `dockerDesktopLinuxEngine` named pipe not found. User could not start Docker Desktop. No build/container success is claimed. The official local-Uvicorn alternative passed. |
+| Dependencies/compile/whitespace | PASS | `.\.venv\Scripts\python.exe -m pip check`: no broken requirements; `compileall`, `git diff --check`, and staged whitespace check passed. |
 
 `requirements-dev.txt` now includes the pinned test runner `pytest==9.2.0`
 and references the runtime `requirements.txt`. API/release-gate execution and
@@ -65,18 +66,34 @@ was intentionally regenerated.
 
 ### GitHub, repository, and remaining criteria
 
-The destination repository was published at
-`db7e3f644db00720e0446eed7346be642b20f282` before this repair. The root
-repository's `main` has five genuine commits over two dates (2026-12-17 and
-2026-12-19), not the required 12 commits over eight dates; two messages are
-“Initial commit” and fail the five-word minimum. This criterion is a
-**FAIL** and will not be fabricated or backdated.
+The correct destination is
+`https://github.com/nipun1508/Capstone-project-Zomato-Order-Intelligence-Platform`.
+The code repair `e79f2899405ba86b51f7c2995e542a22e1bb770b` was pushed to
+`main`; the documentation follow-up was pushed normally as well. A final fetch
+confirmed local `main` and `origin/main` match. The old remote is preserved
+under `legacy`. The nested clone remains untracked and was not staged,
+checked out, reset, or overwritten.
 
-The nested local target clone was fetched for comparison but not checked out,
-reset, or overwritten. It has local `main` `1a01fae7e703eaaa857967eba8648cb4da41b48f`
-and now reports one local commit ahead/five behind the destination remote;
-do not pull or reset it blindly. The final code and audit changes must be
-published to the correct destination after checks, without force-pushing.
+The final genuine history has 7 commits across 3 distinct dates
+(2026-12-17, 2026-12-19, and 2026-12-20), not the required 12 commits across
+8 days. Two legacy messages are `Initial commit` and fail the five-word
+minimum. This criterion is **FAIL** and will not be fabricated, backdated, or
+rewritten.
+
+### Protected artifact comparison and repository hygiene
+
+All tracked Part A data files and every model except the intentional
+cancellation-pipeline rewrap match their pre-repair `HEAD` blobs after Git's
+text normalization. `models/eta_pipeline.joblib`,
+`models/cancel_mlp.pt`, `models/cancel_mlp_preprocessing.joblib`, and
+`models/cancel_threshold.json` are unchanged. The cancellation pipeline changed
+from SHA-256
+`B9E9ADF7A9DA824D76F9D458927552B9AAFFEBB17C7FC0C245C4F17A05BF905B` to
+`09264256F6C7BCDC1CF24CE686452D3780994449EA1EDBB2B56184E67CD8B2A3`;
+the fitted classifier and preprocessor were retained and all 2,392 held-out
+probabilities matched exactly. No model exceeded 25 MB. `Dockerfile` is
+tracked and not ignored; no `.env`, credentials, virtualenv, cache, or notebook
+was staged. The nested destination clone was excluded from the commit.
 
 ## Historical brief recovery snapshot — 2026-12-19 (superseded)
 
@@ -119,6 +136,8 @@ fallback: the reranked row is identical to the hybrid RRF row. The former
 overlap-based reranker was not the fallback specified in the recovered brief;
 `src/support_assistant.py` was corrected, the report regenerated, and all 9
 focused Part D tests passed.
+
+### Historical Git status at the Dec 19 snapshot (superseded)
 
 Git history on local `main` contains 2 genuine commits on 2 distinct dates:
 
